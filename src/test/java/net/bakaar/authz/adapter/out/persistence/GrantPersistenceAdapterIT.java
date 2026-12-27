@@ -44,7 +44,7 @@ class GrantPersistenceAdapterIT {
     }
 
     @Test
-    void usersLosingAllRolesWhenDeletingCrmAdmin() {
+    void should_find_users_losing_all_roles_when_deleting_crm_admin() {
         List<UserSummary> losing = fixture.transactions.inTransaction(
                 () -> fixture.grants.usersLosingAllRoles(Set.of(crmAdmin), Optional.empty()));
 
@@ -52,7 +52,7 @@ class GrantPersistenceAdapterIT {
     }
 
     @Test
-    void usersLosingAllRolesForOneUser() {
+    void should_find_users_losing_all_roles_when_limited_to_one_user() {
         assertThat(fixture.transactions.inTransaction(
                 () -> fixture.grants.usersLosingAllRoles(Set.of(crmViewer), Optional.of(alice)))).isEmpty();
         assertThat(fixture.transactions.inTransaction(
@@ -61,7 +61,7 @@ class GrantPersistenceAdapterIT {
     }
 
     @Test
-    void deletesOnlyUsersStillWithoutRolesAtCommit() {
+    void should_delete_only_users_still_without_roles_at_commit() {
         fixture.transactions.run(() -> fixture.grants.revoke(bob, crmAdmin));
         fixture.transactions.run(() -> fixture.grants.grant(bob, Set.of(billingViewer)));
 
@@ -74,7 +74,7 @@ class GrantPersistenceAdapterIT {
 
     @Test
     @Timeout(60)
-    void concurrentGrantSurvivesDeleteOfRolelessUser() throws Exception {
+    void should_keep_the_user_when_a_grant_races_the_deletion_of_roleless_users() throws Exception {
         try (Connection grantor = DriverManager.getConnection(
                 fixture.database.jdbcUrl(), fixture.database.username(), fixture.database.password())) {
             grantor.setAutoCommit(false);
@@ -123,7 +123,7 @@ class GrantPersistenceAdapterIT {
     }
 
     @Test
-    void deletesUsersWithoutRoles() {
+    void should_delete_users_when_they_have_no_roles() {
         fixture.transactions.run(() -> fixture.grants.revoke(bob, crmAdmin));
 
         List<UserSummary> deleted = fixture.transactions.inTransaction(
@@ -135,7 +135,7 @@ class GrantPersistenceAdapterIT {
     }
 
     @Test
-    void grantIsIdempotentAndRevokeReportsChange() {
+    void should_be_idempotent_when_granting_and_report_the_change_when_revoking() {
         fixture.transactions.run(() -> fixture.grants.grant(bob, Set.of(crmAdmin, crmViewer)));
 
         assertThat(fixture.transactions.inTransaction(() -> fixture.users.find(bob)).orElseThrow()

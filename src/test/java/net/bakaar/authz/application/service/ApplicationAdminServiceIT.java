@@ -4,6 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.groups.Tuple.tuple;
 
+import net.bakaar.authz.application.port.in.DeleteApplicationCommand;
+import net.bakaar.authz.application.port.in.DeleteRoleCommand;
+import net.bakaar.authz.application.port.in.UpdateRoleCommand;
+import net.bakaar.authz.application.port.in.AddRoleCommand;
 import io.helidon.config.Config;
 import io.helidon.config.ConfigSources;
 import java.sql.Connection;
@@ -74,7 +78,7 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void createsApplicationWithRoles() {
+    void should_create_the_application_when_roles_are_given() {
         ApplicationId id = service.createApplication(new CreateApplicationCommand(
                 new ApplicationName("wiki"), new Email("wiki@bakaar.net"), new Description("Knowledge base"),
                 List.of(newRole("editor"), newRole("reader"))));
@@ -91,7 +95,7 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void createWithDuplicateRoleNamesIsInvalid() {
+    void should_reject_the_creation_when_role_names_are_duplicated() {
         // the command rejects itself, so the use case is never reached
         assertThatThrownBy(() -> service.createApplication(new CreateApplicationCommand(new ApplicationName("wiki"),
                 new Email("wiki@bakaar.net"), Description.EMPTY, List.of(newRole("editor"), newRole("editor")))))
@@ -102,7 +106,7 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void duplicateApplicationNameIsConflict() {
+    void should_report_a_conflict_when_the_application_name_is_duplicated() {
         var command = new CreateApplicationCommand(new ApplicationName("billing"), new Email("x@bakaar.net"),
                 Description.EMPTY, List.of());
 
@@ -111,11 +115,11 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void deleteRoleWithoutConfirmationOfOrphansIsRejected() {
+    void should_reject_a_role_deletion_when_orphans_are_not_confirmed() {
         ApplicationId crm = application("crm");
         RoleId crmAdmin = role("crm/admin");
 
-        assertThatThrownBy(() -> service.deleteRole(crm, crmAdmin, Set.of()))
+        assertThatThrownBy(() -> service.deleteRole(new DeleteRoleCommand(crm, crmAdmin, Set.of())))
                 .isInstanceOfSatisfying(UnconfirmedRemovalException.class, e ->
                         assertThat(e.wouldRemove()).extracting(UserSummary::username)
                                 .containsExactly(new Username("bob")));
@@ -125,9 +129,9 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void deleteRoleWithConfirmationDeletesOrphans() {
+    void should_delete_orphans_when_a_role_deletion_is_confirmed() {
         UserId bob = user("bob");
-        service.deleteRole(application("crm"), role("crm/admin"), Set.of(bob));
+        service.deleteRole(new DeleteRoleCommand(application("crm"), role("crm/admin"), Set.of(bob)));
 
         assertThat(exists(bob)).isFalse();
         assertThat(exists(user("alice"))).isTrue();
@@ -136,9 +140,9 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void deleteApplicationDeletesOnlyUsersLeftWithoutRoles() {
+    void should_delete_only_users_left_without_roles_when_deleting_an_application() {
         UserId bob = user("bob");
-        service.deleteApplication(application("crm"), Set.of(bob));
+        service.deleteApplication(new DeleteApplicationCommand(application("crm"), Set.of(bob)));
 
         assertThat(exists(bob)).isFalse();
         assertThat(exists(user("alice"))).isTrue();
@@ -146,11 +150,11 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void confirmingMoreUsersThanNeededIsRejected() {
+    void should_reject_the_change_when_more_users_than_needed_are_confirmed() {
         ApplicationId crm = application("crm");
         Set<UserId> tooMany = Set.of(user("alice"), user("bob"));
 
-        assertThatThrownBy(() -> service.deleteApplication(crm, tooMany))
+        assertThatThrownBy(() -> service.deleteApplication(new DeleteApplicationCommand(crm, tooMany)))
                 .isInstanceOfSatisfying(UnconfirmedRemovalException.class, e ->
                         assertThat(e.wouldRemove()).extracting(UserSummary::username)
                                 .containsExactly(new Username("bob")));
@@ -161,42 +165,42 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void previewMatchesWhatDeleteWouldRemove() {
+    void should_match_what_delete_would_remove_when_previewing() {
         assertThat(service.usersRemovedByDeletingApplication(application("crm")))
                 .extracting(UserSummary::username).containsExactly(new Username("bob"));
         assertThat(service.usersRemovedByDeletingRole(application("crm"), role("crm/viewer"))).isEmpty();
     }
 
     @Test
-    void roleOfAnotherApplicationIsNotFound() {
+    void should_report_not_found_when_the_role_belongs_to_another_application() {
         ApplicationId billing = application("billing");
         RoleId crmAdmin = role("crm/admin");
 
-        assertThatThrownBy(() -> service.deleteRole(billing, crmAdmin, Set.of(user("bob"))))
+        assertThatThrownBy(() -> service.deleteRole(new DeleteRoleCommand(billing, crmAdmin, Set.of(user("bob")))))
                 .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> service.usersRemovedByDeletingRole(billing, crmAdmin))
                 .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> service.updateRole(billing, crmAdmin, newRole("x")))
+        assertThatThrownBy(() -> service.updateRole(new UpdateRoleCommand(billing, crmAdmin, newRole("x"))))
                 .isInstanceOf(NotFoundException.class);
         assertThat(exists(user("bob"))).isTrue();
     }
 
     @Test
-    void unknownApplicationIsNotFound() {
+    void should_report_not_found_when_the_application_is_unknown() {
         ApplicationId unknown = ApplicationId.next();
 
         assertThatThrownBy(() -> service.getApplication(unknown)).isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> service.deleteApplication(unknown, Set.of())).isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> service.addRole(unknown, newRole("x"))).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.deleteApplication(new DeleteApplicationCommand(unknown, Set.of()))).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.addRole(new AddRoleCommand(unknown, newRole("x")))).isInstanceOf(NotFoundException.class);
     }
 
     @Test
-    void updatesApplicationAndRole() {
+    void should_update_application_and_role() {
         ApplicationId crm = application("crm");
         service.updateApplication(new UpdateApplicationCommand(
                 crm, new ApplicationName("crm2"), new Email("c@bakaar.net"), new Description("d")));
-        RoleId added = service.addRole(crm, newRole("auditor"));
-        service.updateRole(crm, added, new NewRole(new RoleName("auditor2"), new Description("x")));
+        RoleId added = service.addRole(new AddRoleCommand(crm, newRole("auditor")));
+        service.updateRole(new UpdateRoleCommand(crm, added, new NewRole(new RoleName("auditor2"), new Description("x"))));
 
         ApplicationDetails details = service.getApplication(crm);
         assertThat(details.name()).isEqualTo(new ApplicationName("crm2"));
@@ -205,7 +209,7 @@ class ApplicationAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void concurrentRevokeOfAnotherGrantIsNotLostByDeleteApplication() throws Exception {
+    void should_not_lose_a_concurrent_revoke_of_another_grant_when_deleting_an_application() throws Exception {
         ApplicationId crm = application("crm");
         UserId alice = user("alice");
         UserId bob = user("bob");
@@ -224,7 +228,7 @@ class ApplicationAdminServiceIT {
                 // alice now only holds crm/viewer, uncommitted
 
                 CompletableFuture<Void> deletion = CompletableFuture.runAsync(
-                        () -> service.deleteApplication(crm, Set.of(bob)));
+                        () -> service.deleteApplication(new DeleteApplicationCommand(crm, Set.of(bob))));
                 awaitBlockedOnLock();
                 assertThat(deletion).isNotDone();
                 revoker.commit();
@@ -243,7 +247,7 @@ class ApplicationAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void concurrentCreateUserBlocksRoleDeletion() throws Exception {
+    void should_block_the_role_deletion_when_a_user_creation_is_in_flight() throws Exception {
         ApplicationId crm = application("crm");
         RoleId crmAdmin = role("crm/admin");
         UserId bob = user("bob");
@@ -255,7 +259,7 @@ class ApplicationAdminServiceIT {
             // victor and his only grant exist, uncommitted, as in the middle of createUser
 
             CompletableFuture<Void> deletion = CompletableFuture.runAsync(
-                    () -> service.deleteRole(crm, crmAdmin, Set.of(bob)));
+                    () -> service.deleteRole(new DeleteRoleCommand(crm, crmAdmin, Set.of(bob))));
             awaitBlockedOnLock();
             assertThat(deletion).isNotDone();
             creator.commit();
@@ -272,7 +276,7 @@ class ApplicationAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void concurrentCreateUserBlocksApplicationDeletion() throws Exception {
+    void should_block_the_application_deletion_when_a_user_creation_is_in_flight() throws Exception {
         ApplicationId crm = application("crm");
         UserId bob = user("bob");
         UserId victor = new UserId(Ids.next());
@@ -282,7 +286,7 @@ class ApplicationAdminServiceIT {
             createUserHolding(creator, victor, "victor", role("crm/admin"));
 
             CompletableFuture<Void> deletion = CompletableFuture.runAsync(
-                    () -> service.deleteApplication(crm, Set.of(bob)));
+                    () -> service.deleteApplication(new DeleteApplicationCommand(crm, Set.of(bob))));
             awaitBlockedOnLock();
             assertThat(deletion).isNotDone();
             creator.commit();
@@ -299,7 +303,7 @@ class ApplicationAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void addRoleWaitsForAConcurrentApplicationDeletion() throws Exception {
+    void should_wait_for_the_deletion_when_adding_a_role_during_an_application_deletion() throws Exception {
         ApplicationId crm = application("crm");
         try (Connection deleter = DriverManager.getConnection(
                 database.jdbcUrl(), database.username(), database.password())) {
@@ -310,7 +314,7 @@ class ApplicationAdminServiceIT {
             }
 
             CompletableFuture<RoleId> adding = CompletableFuture.supplyAsync(
-                    () -> service.addRole(crm, newRole("auditor")));
+                    () -> service.addRole(new AddRoleCommand(crm, newRole("auditor"))));
             awaitBlockedOnLock();
             assertThat(adding).isNotDone();
             deleter.commit();
@@ -320,23 +324,23 @@ class ApplicationAdminServiceIT {
     }
 
     @Test
-    void duplicateNamesOnUpdateAreConflicts() {
+    void should_report_conflicts_when_an_update_duplicates_a_name() {
         ApplicationId crm = application("crm");
         ApplicationId billing = application("billing");
 
         assertThatThrownBy(() -> service.updateApplication(new UpdateApplicationCommand(
                 crm, new ApplicationName("billing"), new Email("c@bakaar.net"), Description.EMPTY)))
                 .isInstanceOfSatisfying(NameConflictException.class, e -> assertThat(e.field()).isEqualTo("name"));
-        assertThatThrownBy(() -> service.addRole(billing, newRole("admin")))
+        assertThatThrownBy(() -> service.addRole(new AddRoleCommand(billing, newRole("admin"))))
                 .isInstanceOfSatisfying(NameConflictException.class, e ->
                         assertThat(e.field()).isEqualTo("roleName"));
-        assertThatThrownBy(() -> service.updateRole(billing, role("billing/viewer"), newRole("admin")))
+        assertThatThrownBy(() -> service.updateRole(new UpdateRoleCommand(billing, role("billing/viewer"), newRole("admin"))))
                 .isInstanceOfSatisfying(NameConflictException.class, e ->
                         assertThat(e.field()).isEqualTo("roleName"));
     }
 
     @Test
-    void failedCreateLeavesNoRolesBehind() {
+    void should_leave_no_roles_behind_when_a_creation_fails() {
         var command = new CreateApplicationCommand(new ApplicationName("billing"), new Email("x@bakaar.net"),
                 Description.EMPTY, List.of(newRole("ghost")));
 

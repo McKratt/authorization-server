@@ -40,34 +40,34 @@ class UserRolesPersistenceAdapterIT {
     }
 
     @Test
-    void returnsOnlyTheRolesOfTheRequestedApplication() {
+    void should_return_only_the_roles_of_the_requested_application() {
         assertThat(adapter.loadRoles(new Username("alice"), new ApplicationName("billing")))
                 .containsExactly(new Role("admin"), new Role("viewer"));
     }
 
     @Test
-    void doesNotReturnRolesOfAnotherUserOnTheSameApplication() {
+    void should_not_return_roles_of_another_user_on_the_same_application() {
         assertThat(adapter.loadRoles(new Username("alice"), new ApplicationName("crm")))
                 .containsExactly(new Role("viewer"));
     }
 
     @Test
-    void returnsEmptyWhenUserHasNoGrantOnApplication() {
+    void should_return_empty_when_the_user_has_no_grant_on_the_application() {
         assertThat(adapter.loadRoles(new Username("bob"), new ApplicationName("billing"))).isEmpty();
     }
 
     @Test
-    void returnsEmptyForUnknownUser() {
+    void should_return_empty_when_the_user_is_unknown() {
         assertThat(adapter.loadRoles(new Username("mallory"), new ApplicationName("billing"))).isEmpty();
     }
 
     @Test
-    void returnsEmptyForUnknownApplication() {
+    void should_return_empty_when_the_application_is_unknown() {
         assertThat(adapter.loadRoles(new Username("alice"), new ApplicationName("unknown"))).isEmpty();
     }
 
     @Test
-    void usernameMatchIsExact() {
+    void should_match_the_username_exactly() {
         assertThat(adapter.loadRoles(new Username("ALICE"), new ApplicationName("billing"))).isEmpty();
         assertThat(adapter.loadRoles(new Username("alice%"), new ApplicationName("billing"))).isEmpty();
     }

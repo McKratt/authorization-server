@@ -11,7 +11,7 @@ mvn verify                                    # compile, unit tests (*Test), jar
 mvn package                                   # build without the *IT tests
 mvn test -Dtest=CommandsTest                  # single unit test class (surefire)
 mvn verify -Dit.test=AuthorizationApiIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false   # single *IT class (failsafe)
-mvn verify -Dit.test=AuthorizationApiIT#returns401WithoutToken -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false
+mvn verify -Dit.test=AuthorizationApiIT#should_return_401_when_the_token_is_missing -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false
 java -jar target/authorization-server.jar     # run (port 8080, config in src/main/resources/application.yaml)
 mvn package && docker build -t authorization-server .   # image is assembled from target/, so build with Maven first
 mvn package && docker compose up --build      # local stack: PostgreSQL, Keycloak (localhost:8180), server (localhost:8080)
@@ -31,7 +31,7 @@ Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`fe
 
 Base package: `net.bakaar` (application code under `net.bakaar.authz`). Entry point: `net.bakaar.authz.AuthorizationServerApplication`; `AuthorizationServerConfiguration.start(Config)` is what the `*IT` tests call to boot a server with the real wiring (use `server.port=0`).
 
-Tests: `*Test` are unit tests run by surefire (`mvn test`); `*IT` start the server, PostgreSQL (Testcontainers) or WireMock and run by failsafe in `mvn verify`. `ArchitectureTest` (ArchUnit) enforces the package rules below, and `ArchitectureRulesDetectViolationsTest` proves each rule still fails on the bad classes in the test package `archfixtures`.
+Test methods are named `should_<behavior>_when_<condition>` (`mk-java:java-testing`), and unit tests mock ports with BDD Mockito. `*Test` are unit tests run by surefire (`mvn test`); `*IT` start the server, PostgreSQL (Testcontainers) or WireMock and run by failsafe in `mvn verify`. `ArchitectureTest` (ArchUnit) enforces the package rules below, and `ArchitectureRulesDetectViolationsTest` proves each rule still fails on the bad classes in the test package `archfixtures`.
 
 ## Container image and Leyden AOT
 
@@ -112,7 +112,7 @@ net.bakaar.authz
 │   └── AuthorizationConfiguration         outgoing adapters → application services → incoming adapters
 ├── domain                           value objects, read models, domain rules (RemovalConfirmation), exceptions
 ├── application
-│   ├── port/in                      one narrow interface per use case + command/query records
+│   ├── port/in                      one narrow, single-method interface per use case + command/query records
 │   ├── port/out                     stores, UserRolesFinder, AccessTokenVerifier, TransactionRunner
 │   └── service                      application services: implement port.in, own the transaction boundary
 ├── adapter                          each package: package-private classes + one public *AdapterConfiguration

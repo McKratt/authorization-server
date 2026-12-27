@@ -65,7 +65,7 @@ class UserWritesIT {
     // ------------------------------------------------------------------ dialogs
 
     @Test
-    void newUserDialogListsApplicationsAndPostsToUsers() {
+    void should_list_applications_and_post_to_users_when_using_the_new_user_dialog() {
         String body = as(admin).when().get("/admin/users/new").then().statusCode(200).extract().asString();
 
         assertThat(body).contains("<dialog", "New user", "hx-post=\"/admin/users\"", "name=\"username\"",
@@ -76,7 +76,7 @@ class UserWritesIT {
     }
 
     @Test
-    void userDialogLetsAdminsRenameAndDelete() {
+    void should_let_admins_rename_and_delete_in_the_user_dialog() {
         long bob = database.idOf("app_user", "bob");
 
         String body = as(admin).when().get("/admin/users/" + bob).then().statusCode(200).extract().asString();
@@ -87,7 +87,7 @@ class UserWritesIT {
     }
 
     @Test
-    void userDialogIsReadOnlyForReaders() {
+    void should_make_the_user_dialog_read_only_when_the_user_is_reader() {
         long bob = database.idOf("app_user", "bob");
 
         String body = as(reader).when().get("/admin/users/" + bob).then().statusCode(200).extract().asString();
@@ -97,7 +97,7 @@ class UserWritesIT {
     }
 
     @Test
-    void deleteUserConfirmationTargetsTheUser() {
+    void should_target_the_user_when_confirming_a_user_deletion() {
         long bob = database.idOf("app_user", "bob");
 
         String body = as(admin).when().get("/admin/users/" + bob + "/delete")
@@ -108,7 +108,7 @@ class UserWritesIT {
     }
 
     @Test
-    void grantDialogFixesTheUsername() {
+    void should_fix_the_username_when_opening_the_grant_dialog() {
         long bob = database.idOf("app_user", "bob");
 
         String body = as(admin).when().get("/admin/users/" + bob + "/grants/new")
@@ -120,7 +120,7 @@ class UserWritesIT {
     }
 
     @Test
-    void roleOptionsListOnlyThatApplicationsRoles() {
+    void should_list_only_the_roles_of_that_application_when_requesting_role_options() {
         long billing = database.idOf("application", "billing");
 
         String body = as(reader).when().get("/admin/applications/" + billing + "/role-options")
@@ -134,7 +134,7 @@ class UserWritesIT {
     }
 
     @Test
-    void dialogButtonsInTheTabDoNotInheritItsOuterHtmlSwap() {
+    void should_not_inherit_the_outer_html_swap_when_dialog_buttons_are_in_the_tab() {
         String body = as(admin).when().get("/admin").then().statusCode(200).extract().asString();
 
         // otherwise "+ New user" would replace #dialog-slot itself instead of filling it
@@ -144,7 +144,7 @@ class UserWritesIT {
     // ------------------------------------------------------------------ create
 
     @Test
-    void createUserWithRoleReturns204AndTrigger() {
+    void should_return_204_and_trigger_when_creating_a_user_with_a_role() {
         as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
                 .formParam("username", "  dave  ")
                 .formParam("applicationId", database.idOf("application", "billing"))
@@ -160,7 +160,7 @@ class UserWritesIT {
     }
 
     @Test
-    void createUserWithoutRoleIs422AndShowsError() {
+    void should_return_422_and_show_the_error_when_creating_a_user_without_role() {
         String body = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
                 .formParam("username", "dave")
                 .formParam("applicationId", database.idOf("application", "billing"))
@@ -173,7 +173,7 @@ class UserWritesIT {
     }
 
     @Test
-    void createUserWithForeignRoleIs422() {
+    void should_return_422_when_creating_a_user_with_a_foreign_role() {
         String body = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
                 .formParam("username", "dave")
                 .formParam("applicationId", database.idOf("application", "billing"))
@@ -187,7 +187,7 @@ class UserWritesIT {
     }
 
     @Test
-    void createUserWithBlankUsernameOrNoApplicationIs422() {
+    void should_return_422_when_creating_a_user_with_a_blank_username_or_no_application() {
         String body = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
                 .formParam("username", "   ")
                 .formParam("roleId", database.idOf("role", "billing/viewer"))
@@ -199,7 +199,7 @@ class UserWritesIT {
     }
 
     @Test
-    void createUserKeepsTheTickedRolesWhenRerendered() {
+    void should_keep_the_ticked_roles_when_the_create_user_form_is_rerendered() {
         long billingViewer = database.idOf("role", "billing/viewer");
 
         String body = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
@@ -215,7 +215,7 @@ class UserWritesIT {
     }
 
     @Test
-    void createExistingUsernameIs409() {
+    void should_return_409_when_creating_an_existing_username() {
         String body = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
                 .formParam("username", "alice")
                 .formParam("applicationId", database.idOf("application", "billing"))
@@ -230,7 +230,7 @@ class UserWritesIT {
     // ------------------------------------------------------------------ grant
 
     @Test
-    void grantAddsRolesToExistingUser() {
+    void should_add_roles_when_granting_to_an_existing_user() {
         long bob = database.idOf("app_user", "bob");
 
         as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
@@ -245,7 +245,7 @@ class UserWritesIT {
     }
 
     @Test
-    void grantWithoutRoleIs422() {
+    void should_return_422_when_granting_without_role() {
         long bob = database.idOf("app_user", "bob");
 
         String body = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
@@ -260,7 +260,7 @@ class UserWritesIT {
     // ------------------------------------------------------------------ revoke
 
     @Test
-    void revokeConfirmationWarnsWhenLastRole() {
+    void should_warn_in_the_revoke_confirmation_when_it_is_the_last_role() {
         long bob = database.idOf("app_user", "bob");
         long crmAdmin = database.idOf("role", "crm/admin");
 
@@ -275,7 +275,7 @@ class UserWritesIT {
     }
 
     @Test
-    void revokeConfirmationIsPlainWhenOtherRolesRemain() {
+    void should_show_a_plain_revoke_confirmation_when_other_roles_remain() {
         long alice = database.idOf("app_user", "alice");
         long billingViewer = database.idOf("role", "billing/viewer");
 
@@ -287,7 +287,7 @@ class UserWritesIT {
     }
 
     @Test
-    void revokeLastRoleWithConfirmationDeletesUser() {
+    void should_delete_the_user_when_revoking_the_last_role_with_confirmation() {
         long bob = database.idOf("app_user", "bob");
         long crmAdmin = database.idOf("role", "crm/admin");
 
@@ -301,7 +301,7 @@ class UserWritesIT {
     }
 
     @Test
-    void revokeAcceptsConfirmationInAFormBody() {
+    void should_accept_the_confirmation_when_revoking_with_a_form_body() {
         long bob = database.idOf("app_user", "bob");
         long crmAdmin = database.idOf("role", "crm/admin");
 
@@ -314,7 +314,7 @@ class UserWritesIT {
     }
 
     @Test
-    void revokeLastRoleWithoutConfirmationIs409WithFreshDialog() {
+    void should_return_409_with_a_fresh_dialog_when_revoking_the_last_role_without_confirmation() {
         long bob = database.idOf("app_user", "bob");
         long crmAdmin = database.idOf("role", "crm/admin");
 
@@ -328,7 +328,7 @@ class UserWritesIT {
     }
 
     @Test
-    void revokeOtherRoleRemovesOnlyThatGrant() {
+    void should_remove_only_that_grant_when_revoking_another_role() {
         long alice = database.idOf("app_user", "alice");
         long billingViewer = database.idOf("role", "billing/viewer");
 
@@ -344,7 +344,7 @@ class UserWritesIT {
     }
 
     @Test
-    void staleConfirmationOfANonLastRoleIs409WithPlainConfirmation() {
+    void should_return_409_with_a_plain_confirmation_when_the_confirmation_of_a_non_last_role_is_stale() {
         long alice = database.idOf("app_user", "alice");
         long billingViewer = database.idOf("role", "billing/viewer");
 
@@ -362,7 +362,7 @@ class UserWritesIT {
     // ------------------------------------------------------------------ rename and delete
 
     @Test
-    void renameAndDeleteUser() {
+    void should_rename_and_delete_when_the_user_exists() {
         long bob = database.idOf("app_user", "bob");
 
         as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
@@ -380,7 +380,7 @@ class UserWritesIT {
     }
 
     @Test
-    void renameToTakenOrBlankUsernameRerendersTheDialog() {
+    void should_rerender_the_dialog_when_renaming_to_a_taken_or_blank_username() {
         long bob = database.idOf("app_user", "bob");
 
         String conflict = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
@@ -400,7 +400,7 @@ class UserWritesIT {
     // ------------------------------------------------------------------ errors and access
 
     @Test
-    void unknownIdsAre404() {
+    void should_return_404_when_ids_are_unknown() {
         long bob = database.idOf("app_user", "bob");
         long billingViewer = database.idOf("role", "billing/viewer");
         for (String path : new String[] {"/admin/users/123/grants/new", "/admin/users/abc", "/admin/users/123",
@@ -417,7 +417,7 @@ class UserWritesIT {
     }
 
     @Test
-    void readerGets403OnEveryUserWrite() {
+    void should_return_403_when_a_reader_writes_any_user() {
         long bob = database.idOf("app_user", "bob");
         long crmAdmin = database.idOf("role", "crm/admin");
         long billing = database.idOf("application", "billing");
@@ -443,7 +443,7 @@ class UserWritesIT {
     }
 
     @Test
-    void writesWithoutCsrfTokenAre403() {
+    void should_return_403_when_writes_have_no_csrf_token() {
         long bob = database.idOf("app_user", "bob");
 
         as(admin).when().delete("/admin/users/" + bob).then().statusCode(403);
@@ -452,7 +452,7 @@ class UserWritesIT {
     }
 
     @Test
-    void escapesUsernamesInDialogs() {
+    void should_escape_usernames_in_dialogs() {
         Response created = as(admin).header("X-CSRF-Token", admin.csrf()).contentType(FORM)
                 .formParam("username", "<b>x</b>")
                 .formParam("applicationId", database.idOf("application", "crm"))

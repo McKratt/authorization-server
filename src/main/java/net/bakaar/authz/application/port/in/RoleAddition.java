@@ -1,10 +1,9 @@
 package net.bakaar.authz.application.port.in;
 
-import net.bakaar.authz.domain.ApplicationId;
-import net.bakaar.authz.domain.NewRole;
 import net.bakaar.authz.domain.RoleId;
 
+/** Adds a role to an application. */
 public interface RoleAddition {
 
-    RoleId addRole(ApplicationId app, NewRole role);
+    RoleId addRole(AddRoleCommand command);
 }

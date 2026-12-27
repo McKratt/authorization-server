@@ -34,7 +34,7 @@ class ApplicationPersistenceAdapterIT {
     }
 
     @Test
-    void findAllApplicationsCountsDistinctUsers() {
+    void should_count_distinct_users_when_finding_all_applications() {
         List<ApplicationSummary> all = fixture.transactions.inTransaction(fixture.applications::findAll);
 
         ApplicationSummary billing = byName(all, "billing");
@@ -46,7 +46,7 @@ class ApplicationPersistenceAdapterIT {
     }
 
     @Test
-    void duplicateRoleNameInSameApplicationIsNameConflict() {
+    void should_throw_name_conflict_when_a_role_name_is_duplicated_in_the_application() {
         ApplicationId billing = new ApplicationId(fixture.database.idOf("application", "billing"));
         ApplicationId crm = new ApplicationId(fixture.database.idOf("application", "crm"));
         NewRole auditor = new NewRole(new RoleName("auditor"), Description.EMPTY);
@@ -61,14 +61,14 @@ class ApplicationPersistenceAdapterIT {
     }
 
     @Test
-    void duplicateApplicationNameIsNameConflict() {
+    void should_throw_name_conflict_when_the_application_name_is_duplicated() {
         assertThatThrownBy(() -> fixture.transactions.run(() -> fixture.applications.insert(
                 ApplicationId.next(), new ApplicationName("billing"), new Email("x@bakaar.net"), Description.EMPTY)))
                 .isInstanceOfSatisfying(NameConflictException.class, e -> assertThat(e.field()).isEqualTo("name"));
     }
 
     @Test
-    void storesBlankDescriptionAsNullAndReadsItBack() {
+    void should_store_a_blank_description_as_null_and_read_it_back() {
         ApplicationId id = ApplicationId.next();
         fixture.transactions.run(() -> {
             fixture.applications.insert(id, new ApplicationName("wiki"), new Email("wiki@bakaar.net"),
@@ -90,7 +90,7 @@ class ApplicationPersistenceAdapterIT {
     }
 
     @Test
-    void lockMethodsReportOnlyRowsOfTheApplication() {
+    void should_report_only_rows_of_the_application_when_locking() {
         ApplicationId billing = new ApplicationId(fixture.database.idOf("application", "billing"));
         RoleId billingAdmin = new RoleId(fixture.database.idOf("role", "billing/admin"));
         RoleId billingViewer = new RoleId(fixture.database.idOf("role", "billing/viewer"));

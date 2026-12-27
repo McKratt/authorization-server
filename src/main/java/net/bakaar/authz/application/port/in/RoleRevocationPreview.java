@@ -5,7 +5,8 @@ import net.bakaar.authz.domain.RoleId;
 import net.bakaar.authz.domain.UserId;
 import net.bakaar.authz.domain.UserSummary;
 
-public interface UserChangePreview {
+/** The users that revoking a role would remove. */
+public interface RoleRevocationPreview {
 
     List<UserSummary> usersRemovedByRevoking(UserId user, RoleId role);
 }

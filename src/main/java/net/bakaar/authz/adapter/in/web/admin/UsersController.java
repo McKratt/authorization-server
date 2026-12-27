@@ -2,6 +2,9 @@ package net.bakaar.authz.adapter.in.web.admin;
 
 import static net.bakaar.authz.adapter.in.web.admin.AdminPages.model;
 
+import net.bakaar.authz.application.port.in.DeleteUserCommand;
+import net.bakaar.authz.application.port.in.RenameUserCommand;
+import net.bakaar.authz.application.port.in.RoleRevocationPreview;
 import io.helidon.common.parameters.Parameters;
 import io.helidon.http.Status;
 import io.helidon.webserver.http.HttpRules;
@@ -36,7 +39,6 @@ import net.bakaar.authz.application.port.in.RoleGranting;
 import net.bakaar.authz.application.port.in.GrantRolesCommand;
 import net.bakaar.authz.application.port.in.ApplicationListing;
 import net.bakaar.authz.application.port.in.UserListing;
-import net.bakaar.authz.application.port.in.UserChangePreview;
 import net.bakaar.authz.application.port.in.UserRenaming;
 import net.bakaar.authz.application.port.in.RoleRevocation;
 import net.bakaar.authz.application.port.in.RevokeRoleCommand;
@@ -65,7 +67,7 @@ final class UsersController implements HttpService {
     private final UserDeletion deleteUser;
     private final RoleGranting grantRoles;
     private final RoleRevocation revokeRole;
-    private final UserChangePreview previewUserChanges;
+    private final RoleRevocationPreview previewRevocation;
     private final ApplicationListing listApplications;
     private final ApplicationLookup getApplication;
 
@@ -78,7 +80,7 @@ final class UsersController implements HttpService {
         this.deleteUser = users.delete();
         this.grantRoles = users.grantRoles();
         this.revokeRole = users.revokeRole();
-        this.previewUserChanges = users.preview();
+        this.previewRevocation = users.previewRevocation();
         this.listApplications = applications.list();
         this.getApplication = applications.get();
     }
@@ -207,7 +209,7 @@ final class UsersController implements HttpService {
         Parameters form = Forms.parse(request);
         FieldErrors errors = new FieldErrors();
         Username name = errors.parse("username", ENTER_USERNAME, () -> Forms.username(form));
-        if (errors.write(() -> renameUser.renameUser(userId, name), Map.of("username", USERNAME_TAKEN))) {
+        if (errors.write(() -> renameUser.renameUser(new RenameUserCommand(userId, name)), Map.of("username", USERNAME_TAKEN))) {
             pages.changed(response);
             return;
         }
@@ -238,7 +240,7 @@ final class UsersController implements HttpService {
     }
 
     private void deleteUser(ServerRequest request, ServerResponse response) {
-        deleteUser.deleteUser(userId(request));
+        deleteUser.deleteUser(new DeleteUserCommand(userId(request)));
         pages.changed(response);
     }
 
@@ -248,7 +250,7 @@ final class UsersController implements HttpService {
         AdminPages.requireWriter(request);
         UserId userId = userId(request);
         RoleId roleId = roleId(request);
-        List<UserSummary> removed = previewUserChanges.usersRemovedByRevoking(userId, roleId);
+        List<UserSummary> removed = previewRevocation.usersRemovedByRevoking(userId, roleId);
         renderRevokeConfirmation(request, response, Status.OK_200, userId, roleId, removed);
     }
 

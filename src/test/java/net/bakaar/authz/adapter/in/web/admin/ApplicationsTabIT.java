@@ -70,7 +70,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ tab
 
     @Test
-    void tabListsApplicationsWithResponsibleRolesAndUserCount() {
+    void should_list_applications_with_responsible_roles_and_user_count_in_the_tab() {
         String body = as(admin).when().get("/admin/applications").then().statusCode(200)
                 .header("Cache-Control", "no-store")
                 .extract().asString();
@@ -85,7 +85,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void htmxTabRequestGetsFragment() {
+    void should_return_a_fragment_when_an_htmx_request_targets_the_tab() {
         String body = as(admin).header("HX-Request", "true").when().get("/admin/applications")
                 .then().statusCode(200).extract().asString();
 
@@ -95,7 +95,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void tabListsApplicationsNobodyUses() {
+    void should_list_applications_in_the_tab_when_nobody_uses_them() {
         writer(admin).formParam("name", "wiki").formParam("responsible", "docs@bakaar.net")
                 .when().post("/admin/applications").then().statusCode(204);
 
@@ -105,7 +105,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void readerSeesTheTabWithoutTheNewButton() {
+    void should_hide_the_new_button_when_the_user_is_reader() {
         String body = as(reader).when().get("/admin/applications").then().statusCode(200).extract().asString();
 
         assertThat(body).contains("crm@bakaar.net").doesNotContain("+ New application", "/admin/applications/new");
@@ -114,7 +114,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ dialogs
 
     @Test
-    void newApplicationDialogPostsNameResponsibleDescriptionAndRoles() {
+    void should_post_name_responsible_description_and_roles_when_using_the_new_application_dialog() {
         String body = as(admin).when().get("/admin/applications/new").then().statusCode(200).extract().asString();
 
         assertThat(body).contains("<dialog", "New application", "hx-post=\"/admin/applications\"",
@@ -125,7 +125,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void applicationDialogShowsTheApplicationWithItsRolesAndRenameWarning() {
+    void should_show_roles_and_rename_warning_when_opening_the_application_dialog() {
         long crm = database.idOf("application", "crm");
         long crmAdmin = database.idOf("role", "crm/admin");
 
@@ -143,7 +143,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void readerSeesReadOnlyDialog() {
+    void should_show_a_read_only_dialog_when_the_user_is_reader() {
         long crm = database.idOf("application", "crm");
 
         String body = as(reader).when().get("/admin/applications/" + crm).then().statusCode(200).extract().asString();
@@ -158,7 +158,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ create
 
     @Test
-    void createApplicationWithRolesThenItAppears() {
+    void should_list_the_application_when_it_is_created_with_roles() {
         writer(admin)
                 .formParam("name", "wiki")
                 .formParam("responsible", " docs@bakaar.net ")
@@ -179,7 +179,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void createApplicationWithInvalidEmailIs422() {
+    void should_return_422_when_creating_an_application_with_an_invalid_email() {
         String body = writer(admin)
                 .formParam("name", "-wiki")
                 .formParam("responsible", "docs-at-bakaar")
@@ -201,7 +201,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void createApplicationWithInvalidOrDuplicateRoleNamesIs422() {
+    void should_return_422_when_creating_an_application_with_invalid_or_duplicate_role_names() {
         String invalid = writer(admin)
                 .formParam("name", "wiki").formParam("responsible", "docs@bakaar.net")
                 .formParam("roleName", "reader", "has space")
@@ -222,7 +222,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void duplicateApplicationNameIs409() {
+    void should_return_409_when_the_application_name_is_duplicated() {
         String body = writer(admin)
                 .formParam("name", "crm")
                 .formParam("responsible", "other@bakaar.net")
@@ -237,7 +237,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ update
 
     @Test
-    void updateApplicationReturns204AndRenames() {
+    void should_return_204_and_rename_when_updating_an_application() {
         long crm = database.idOf("application", "crm");
 
         writer(admin)
@@ -254,7 +254,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void updateApplicationRerendersTheDialogOnErrors() {
+    void should_rerender_the_dialog_when_updating_an_application_fails() {
         long crm = database.idOf("application", "crm");
 
         String conflict = writer(admin)
@@ -276,7 +276,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ roles
 
     @Test
-    void addRoleReturnsRefreshedDialog() {
+    void should_return_the_refreshed_dialog_when_a_role_is_added() {
         long crm = database.idOf("application", "crm");
 
         String body = writer(admin)
@@ -294,7 +294,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void duplicateRoleNameIs409() {
+    void should_return_409_when_the_role_name_is_duplicated() {
         long crm = database.idOf("application", "crm");
 
         String body = writer(admin)
@@ -308,7 +308,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void invalidRoleNameIs422() {
+    void should_return_422_when_the_role_name_is_invalid() {
         long crm = database.idOf("application", "crm");
 
         String body = writer(admin)
@@ -321,7 +321,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void updateRoleReturnsRefreshedDialog() {
+    void should_return_the_refreshed_dialog_when_a_role_is_updated() {
         long crm = database.idOf("application", "crm");
         long crmViewer = database.idOf("role", "crm/viewer");
 
@@ -344,7 +344,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void deleteRoleConfirmationListsOrphans() {
+    void should_list_orphans_when_confirming_a_role_deletion() {
         long crm = database.idOf("application", "crm");
         long crmAdmin = database.idOf("role", "crm/admin");
         long bob = database.idOf("app_user", "bob");
@@ -359,7 +359,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void deleteRoleWithConfirmationReturnsRefreshedDialog() {
+    void should_return_the_refreshed_dialog_when_a_role_deletion_is_confirmed() {
         long crm = database.idOf("application", "crm");
         long crmAdmin = database.idOf("role", "crm/admin");
         long bob = database.idOf("app_user", "bob");
@@ -376,7 +376,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void deleteRoleWithStaleConfirmationIs409() {
+    void should_return_409_when_a_role_deletion_confirmation_is_stale() {
         long crm = database.idOf("application", "crm");
         long crmAdmin = database.idOf("role", "crm/admin");
         long alice = database.idOf("app_user", "alice");
@@ -396,7 +396,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ delete application
 
     @Test
-    void deleteApplicationConfirmationListsOrphans() {
+    void should_list_orphans_when_confirming_an_application_deletion() {
         long crm = database.idOf("application", "crm");
         long bob = database.idOf("app_user", "bob");
 
@@ -410,7 +410,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void deleteApplicationWithConfirmationDeletesOrphans() {
+    void should_delete_orphans_when_an_application_deletion_is_confirmed() {
         long crm = database.idOf("application", "crm");
         long alice = database.idOf("app_user", "alice");
         long bob = database.idOf("app_user", "bob");
@@ -427,7 +427,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void deleteApplicationWithoutConfirmationIs409() {
+    void should_return_409_when_an_application_deletion_is_not_confirmed() {
         long crm = database.idOf("application", "crm");
         long bob = database.idOf("app_user", "bob");
 
@@ -441,7 +441,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void deleteApplicationNobodyLosesIsAPlainConfirmation() {
+    void should_show_a_plain_confirmation_when_deleting_an_application_orphans_nobody() {
         long billing = database.idOf("application", "billing");
 
         String body = as(admin).when().get("/admin/applications/" + billing + "/delete")
@@ -459,7 +459,7 @@ class ApplicationsTabIT {
     // ------------------------------------------------------------------ errors and access
 
     @Test
-    void unknownIdsAre404() {
+    void should_return_404_when_ids_are_unknown() {
         long crm = database.idOf("application", "crm");
         long billingViewer = database.idOf("role", "billing/viewer");
         for (String path : new String[] {"/admin/applications/123", "/admin/applications/abc",
@@ -477,7 +477,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void readerGets403OnEveryApplicationWrite() {
+    void should_return_403_when_a_reader_writes_any_application() {
         long crm = database.idOf("application", "crm");
         long crmAdmin = database.idOf("role", "crm/admin");
         long bob = database.idOf("app_user", "bob");
@@ -506,7 +506,7 @@ class ApplicationsTabIT {
     }
 
     @Test
-    void escapesStoredValuesInTableAndDialogs() {
+    void should_escape_stored_values_in_table_and_dialogs() {
         long crm = database.idOf("application", "crm");
         database.execute("UPDATE application SET description = ?, responsible = ? WHERE name = 'crm'",
                 "<script>x</script>", "<script>y</script>@bakaar.net");

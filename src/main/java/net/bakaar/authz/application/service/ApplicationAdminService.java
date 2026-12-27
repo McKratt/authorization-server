@@ -1,5 +1,11 @@
 package net.bakaar.authz.application.service;
 
+import net.bakaar.authz.application.port.in.DeleteRoleCommand;
+import net.bakaar.authz.application.port.in.UpdateRoleCommand;
+import net.bakaar.authz.application.port.in.AddRoleCommand;
+import net.bakaar.authz.application.port.in.DeleteApplicationCommand;
+import net.bakaar.authz.application.port.in.RoleDeletionPreview;
+import net.bakaar.authz.application.port.in.ApplicationDeletionPreview;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -7,7 +13,6 @@ import lombok.RequiredArgsConstructor;
 import net.bakaar.authz.domain.ApplicationDetails;
 import net.bakaar.authz.domain.ApplicationId;
 import net.bakaar.authz.domain.ApplicationSummary;
-import net.bakaar.authz.domain.NewRole;
 import net.bakaar.authz.domain.NotFoundException;
 import net.bakaar.authz.domain.RemovalConfirmation;
 import net.bakaar.authz.domain.RoleId;
@@ -20,7 +25,6 @@ import net.bakaar.authz.application.port.in.ApplicationDeletion;
 import net.bakaar.authz.application.port.in.RoleDeletion;
 import net.bakaar.authz.application.port.in.ApplicationLookup;
 import net.bakaar.authz.application.port.in.ApplicationListing;
-import net.bakaar.authz.application.port.in.ApplicationChangePreview;
 import net.bakaar.authz.application.port.in.ApplicationUpdate;
 import net.bakaar.authz.application.port.in.UpdateApplicationCommand;
 import net.bakaar.authz.application.port.in.RoleUpdate;
@@ -40,7 +44,8 @@ import net.bakaar.authz.application.port.out.UserStore;
  */
 @RequiredArgsConstructor
 public class ApplicationAdminService implements ApplicationListing, ApplicationLookup, ApplicationCreation,
-        ApplicationUpdate, ApplicationDeletion, RoleAddition, RoleUpdate, RoleDeletion, ApplicationChangePreview {
+        ApplicationUpdate, ApplicationDeletion, RoleAddition, RoleUpdate, RoleDeletion, ApplicationDeletionPreview,
+        RoleDeletionPreview {
 
     private final TransactionRunner transactions;
     private final ApplicationStore applications;
@@ -77,46 +82,50 @@ public class ApplicationAdminService implements ApplicationListing, ApplicationL
     }
 
     @Override
-    public void deleteApplication(ApplicationId id, Set<UserId> confirmedRemovals) {
+    public void deleteApplication(DeleteApplicationCommand command) {
+        ApplicationId id = command.application();
         transactions.run(() -> {
             if (!applications.lockForDeletion(id)) {
                 throw applicationNotFound(id);
             }
             Set<RoleId> removed = applications.lockRolesForDeletion(id);
-            Set<UserId> orphans = requireConfirmed(removed, confirmedRemovals);
+            Set<UserId> orphans = requireConfirmed(removed, command.confirmedRemovals());
             applications.delete(id);
             users.deleteUsersWithoutRoles(orphans);
         });
     }
 
     @Override
-    public RoleId addRole(ApplicationId app, NewRole role) {
+    public RoleId addRole(AddRoleCommand command) {
+        ApplicationId app = command.application();
         return transactions.inTransaction(() -> {
             if (!applications.lockAgainstDeletion(app)) {
                 throw applicationNotFound(app);
             }
             RoleId id = RoleId.next();
-            applications.insertRole(app, id, role);
+            applications.insertRole(app, id, command.role());
             return id;
         });
     }
 
     @Override
-    public void updateRole(ApplicationId app, RoleId role, NewRole update) {
+    public void updateRole(UpdateRoleCommand command) {
         transactions.run(() -> {
-            if (!applications.updateRole(app, role, update)) {
-                throw roleNotFound(app, role);
+            if (!applications.updateRole(command.application(), command.role(), command.update())) {
+                throw roleNotFound(command.application(), command.role());
             }
         });
     }
 
     @Override
-    public void deleteRole(ApplicationId app, RoleId role, Set<UserId> confirmedRemovals) {
+    public void deleteRole(DeleteRoleCommand command) {
+        ApplicationId app = command.application();
+        RoleId role = command.role();
         transactions.run(() -> {
             if (!applications.lockRoleForDeletion(app, role)) {
                 throw roleNotFound(app, role);
             }
-            Set<UserId> orphans = requireConfirmed(Set.of(role), confirmedRemovals);
+            Set<UserId> orphans = requireConfirmed(Set.of(role), command.confirmedRemovals());
             applications.deleteRole(app, role);
             users.deleteUsersWithoutRoles(orphans);
         });
