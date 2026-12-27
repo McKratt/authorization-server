@@ -56,7 +56,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returnsRolesOfTheTokenOwnerForTheApplication() {
+    void should_return_the_roles_of_the_token_owner_for_the_application() {
         api(idp.tokenFor("alice"))
                 .queryParam("application", "billing")
                 .when().get()
@@ -69,7 +69,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returnsOnlyTheRequestedApplicationRoles() {
+    void should_return_only_the_requested_application_roles() {
         api(idp.tokenFor("alice"))
                 .queryParam("application", "crm")
                 .when().get()
@@ -78,7 +78,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void ignoresAnyAttemptToNameAnotherUser() {
+    void should_ignore_any_attempt_to_name_another_user() {
         api(idp.tokenFor("alice"))
                 .queryParam("application", "crm")
                 .queryParam("username", "bob")
@@ -91,7 +91,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns404WhenUserHasNoRoleForTheApplication() {
+    void should_return_404_when_the_user_has_no_role_for_the_application() {
         api(idp.tokenFor("bob"))
                 .queryParam("application", "billing")
                 .when().get()
@@ -101,7 +101,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returnsTheSame404ForUnknownApplicationAndUnknownUser() {
+    void should_return_the_same_404_when_application_or_user_is_unknown() {
         api(idp.tokenFor("alice")).queryParam("application", "unknown")
                 .when().get().then().statusCode(404).body("error", equalTo("not_found"));
         api(idp.tokenFor("mallory")).queryParam("application", "billing")
@@ -109,7 +109,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns401WithoutToken() {
+    void should_return_401_when_the_token_is_missing() {
         given().port(server.port()).basePath("/api/v1/authorizations")
                 .queryParam("application", "billing")
                 .when().get()
@@ -119,7 +119,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns401ForNonBearerScheme() {
+    void should_return_401_when_the_scheme_is_not_bearer() {
         given().port(server.port()).basePath("/api/v1/authorizations")
                 .header("Authorization", "Basic YWxpY2U6c2VjcmV0")
                 .queryParam("application", "billing")
@@ -128,7 +128,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns401ForTwoAuthorizationHeaders() {
+    void should_return_401_when_there_are_two_authorization_headers() {
         given().port(server.port()).basePath("/api/v1/authorizations")
                 .header("Authorization", "Bearer " + idp.tokenFor("bob"))
                 .header("Authorization", "Bearer " + idp.tokenFor("alice"))
@@ -138,7 +138,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns401ForUntrustedToken() {
+    void should_return_401_when_the_token_is_untrusted() {
         RequestSpecification forged = api(TestIdentityProvider.sign(validClaims("alice").build(),
                 TestIdentityProvider.generateKey(TestIdentityProvider.KEY_ID)));
         forged.queryParam("application", "billing")
@@ -149,7 +149,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns401ForExpiredToken() {
+    void should_return_401_when_the_token_is_expired() {
         String expired = idp.sign(validClaims("alice")
                 .expirationTime(Date.from(Instant.now().minusSeconds(120))).build());
         api(expired).queryParam("application", "billing")
@@ -157,19 +157,19 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns401BeforeValidatingApplicationParameter() {
+    void should_return_401_before_validating_the_application_parameter() {
         given().port(server.port()).basePath("/api/v1/authorizations")
                 .when().get()
                 .then().statusCode(401);
     }
 
     @Test
-    void returns400WithoutApplication() {
+    void should_return_400_when_the_application_is_missing() {
         api(idp.tokenFor("alice")).when().get().then().statusCode(400).body("error", equalTo("invalid_request"));
     }
 
     @Test
-    void returns400ForRepeatedApplication() {
+    void should_return_400_when_the_application_is_repeated() {
         api(idp.tokenFor("alice"))
                 .queryParam("application", "crm", "billing")
                 .when().get()
@@ -177,7 +177,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void returns400ForInvalidApplicationName() {
+    void should_return_400_when_the_application_name_is_invalid() {
         api(idp.tokenFor("alice")).queryParam("application", "billing' OR '1'='1")
                 .when().get().then().statusCode(400);
         api(idp.tokenFor("alice")).queryParam("application", "%")
@@ -185,7 +185,7 @@ class AuthorizationApiIT {
     }
 
     @Test
-    void healthEndpointIsUp() {
+    void should_report_up_when_calling_the_health_endpoint() {
         given().port(server.port()).when().get("/observe/health").then().statusCode(204);
     }
 

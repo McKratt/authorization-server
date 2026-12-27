@@ -26,7 +26,7 @@ class AdminPaletteTest {
     private final String css = css();
 
     @Test
-    void chipTextPassesAaInBothThemes() {
+    void should_pass_aa_contrast_for_chip_text_in_both_themes() {
         for (Map<String, String> theme : List.of(light(), darkByChoice(), darkBySystem())) {
             apps().forEach((app, vars) -> assertThat(contrast(theme.get(vars[0]), theme.get(vars[1])))
                     .as("contrast of app-%s", app).isGreaterThanOrEqualTo(4.5));
@@ -34,7 +34,7 @@ class AdminPaletteTest {
     }
 
     @Test
-    void app5IsClearlyApartFromEveryOtherApplicationColor() {
+    void should_keep_app5_clearly_apart_from_every_other_application_color() {
         for (Map<String, String> theme : List.of(light(), darkByChoice())) {
             Map<Integer, String[]> apps = apps();
             String app5 = theme.get(apps.get(5)[0]);
@@ -49,7 +49,7 @@ class AdminPaletteTest {
     }
 
     @Test
-    void bothDarkBlocksDefineTheSameApplicationColors() {
+    void should_define_the_same_application_colors_in_both_dark_blocks() {
         Map<String, String> byChoice = darkByChoice();
         Map<String, String> bySystem = darkBySystem();
         apps().values().forEach(vars -> {

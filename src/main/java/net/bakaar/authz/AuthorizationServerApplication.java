@@ -13,7 +13,7 @@ public final class AuthorizationServerApplication {
     private AuthorizationServerApplication() {
     }
 
-    public static void main(String[] args) {
+    static void main() {
         LogConfig.configureRuntime();
         // system properties, then environment variables (DB_URL...), then application.yaml
         Config config = Config.create();

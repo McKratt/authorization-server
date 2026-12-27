@@ -2,6 +2,10 @@ package net.bakaar.authz.adapter.in.web.admin;
 
 import static net.bakaar.authz.adapter.in.web.admin.AdminPages.model;
 
+import net.bakaar.authz.application.port.in.DeleteRoleCommand;
+import net.bakaar.authz.application.port.in.UpdateRoleCommand;
+import net.bakaar.authz.application.port.in.AddRoleCommand;
+import net.bakaar.authz.application.port.in.DeleteApplicationCommand;
 import io.helidon.common.parameters.Parameters;
 import io.helidon.http.Status;
 import io.helidon.webserver.http.HttpRules;
@@ -208,14 +212,14 @@ final class ApplicationsController implements HttpService {
         ApplicationId id = appId(request);
         ApplicationDetails application = applications.get().getApplication(id);
         renderDeleteApplicationConfirmation(request, response, Status.OK_200, application,
-                applications.preview().usersRemovedByDeletingApplication(id));
+                applications.previewDeletion().usersRemovedByDeletingApplication(id));
     }
 
     private void deleteApplication(ServerRequest request, ServerResponse response) {
         ApplicationId id = appId(request);
         Set<UserId> confirmed = Forms.confirmedUserIds(request);
         try {
-            applications.delete().deleteApplication(id, confirmed);
+            applications.delete().deleteApplication(new DeleteApplicationCommand(id, confirmed));
             pages.changed(response);
         } catch (UnconfirmedRemovalException e) {
             renderDeleteApplicationConfirmation(request, response, Status.CONFLICT_409,
@@ -245,7 +249,7 @@ final class ApplicationsController implements HttpService {
         Parameters form = Forms.parse(request);
         FieldErrors errors = new FieldErrors();
         NewRole role = parseRole(form, errors);
-        if (errors.write(() -> applications.addRole().addRole(id, role), ROLE_CONFLICTS)) {
+        if (errors.write(() -> applications.addRole().addRole(new AddRoleCommand(id, role)), ROLE_CONFLICTS)) {
             renderRoleChanged(request, response, id);
             return;
         }
@@ -258,7 +262,7 @@ final class ApplicationsController implements HttpService {
         Parameters form = Forms.parse(request);
         FieldErrors errors = new FieldErrors();
         NewRole role = parseRole(form, errors);
-        if (errors.write(() -> applications.updateRole().updateRole(id, roleId, role), ROLE_CONFLICTS)) {
+        if (errors.write(() -> applications.updateRole().updateRole(new UpdateRoleCommand(id, roleId, role)), ROLE_CONFLICTS)) {
             renderRoleChanged(request, response, id);
             return;
         }
@@ -279,7 +283,7 @@ final class ApplicationsController implements HttpService {
         AdminPages.requireWriter(request);
         ApplicationId id = appId(request);
         RoleId roleId = roleId(request);
-        List<UserSummary> removed = applications.preview().usersRemovedByDeletingRole(id, roleId);
+        List<UserSummary> removed = applications.previewRoleDeletion().usersRemovedByDeletingRole(id, roleId);
         renderDeleteRoleConfirmation(request, response, Status.OK_200, id, roleId, removed);
     }
 
@@ -288,7 +292,7 @@ final class ApplicationsController implements HttpService {
         RoleId roleId = roleId(request);
         Set<UserId> confirmed = Forms.confirmedUserIds(request);
         try {
-            applications.deleteRole().deleteRole(id, roleId, confirmed);
+            applications.deleteRole().deleteRole(new DeleteRoleCommand(id, roleId, confirmed));
             renderRoleChanged(request, response, id);
         } catch (UnconfirmedRemovalException e) {
             renderDeleteRoleConfirmation(request, response, Status.CONFLICT_409, id, roleId, e.wouldRemove());

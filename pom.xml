@@ -34,6 +34,7 @@
         <version.lib.lombok>1.18.48</version.lib.lombok>
         <version.lib.jspecify>1.0.1</version.lib.jspecify>
         <version.lib.archunit>1.5.1</version.lib.archunit>
+        <version.lib.mockito>5.24.0</version.lib.mockito>
         <version.plugin.enforcer>3.8.0</version.plugin.enforcer>
     </properties>
 
@@ -123,6 +124,12 @@
             <scope>test</scope>
         </dependency>
         <dependency>
+            <groupId>org.mockito</groupId>
+            <artifactId>mockito-core</artifactId>
+            <version>${version.lib.mockito}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
             <groupId>org.assertj</groupId>
             <artifactId>assertj-core</artifactId>
             <version>${version.lib.assertj}</version>
@@ -190,6 +197,14 @@
                             <version>${version.lib.lombok}</version>
                         </path>
                     </annotationProcessorPaths>
+                </configuration>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!-- Mockito attaches an agent at runtime; JDK 25 may warn without this flag. -->
+                    <argLine>-XX:+EnableDynamicAgentLoading</argLine>
                 </configuration>
             </plugin>
             <plugin>

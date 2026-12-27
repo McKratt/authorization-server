@@ -62,7 +62,7 @@ class UsersTabIT {
     }
 
     @Test
-    void fullPageHasLayoutTabsAndUsers() {
+    void should_render_layout_tabs_and_users_when_requesting_the_full_page() {
         String body = as(reader).when().get("/admin")
                 .then().statusCode(200)
                 .contentType("text/html; charset=UTF-8")
@@ -79,7 +79,7 @@ class UsersTabIT {
     }
 
     @Test
-    void fullPageHasNoInlineScriptsOrStyles() {
+    void should_have_no_inline_scripts_or_styles_when_rendering_the_full_page() {
         String body = as(admin).when().get("/admin").then().statusCode(200).extract().asString();
 
         assertThat(body).doesNotContain("<style", " style=", " onclick=");
@@ -88,7 +88,7 @@ class UsersTabIT {
     }
 
     @Test
-    void htmxRequestGetsOnlyTabContent() {
+    void should_return_only_the_tab_content_when_the_request_is_htmx() {
         String body = as(reader).header("HX-Request", "true")
                 .when().get("/admin")
                 .then().statusCode(200)
@@ -99,7 +99,7 @@ class UsersTabIT {
     }
 
     @Test
-    void historyRestoreRequestGetsTheFullPage() {
+    void should_return_the_full_page_when_the_request_is_a_history_restore() {
         String body = as(reader).header("HX-Request", "true").header("HX-History-Restore-Request", "true")
                 .when().get("/admin")
                 .then().statusCode(200)
@@ -109,7 +109,7 @@ class UsersTabIT {
     }
 
     @Test
-    void readerSeesNoWriteControls() {
+    void should_show_no_write_controls_when_the_user_is_reader() {
         String body = as(reader).when().get("/admin").then().statusCode(200).extract().asString();
 
         assertThat(body).contains("alice")
@@ -117,7 +117,7 @@ class UsersTabIT {
     }
 
     @Test
-    void adminSeesWriteControls() {
+    void should_show_write_controls_when_the_user_is_admin() {
         String body = as(admin).when().get("/admin").then().statusCode(200).extract().asString();
         long alice = database.idOf("app_user", "alice");
         long billingViewer = database.idOf("role", "billing/viewer");
@@ -129,14 +129,14 @@ class UsersTabIT {
     }
 
     @Test
-    void escapesUserProvidedText() {
+    void should_escape_user_provided_text() {
         String body = as(reader).when().get("/admin").then().statusCode(200).extract().asString();
 
         assertThat(body).contains("&lt;b&gt;x&lt;/b&gt;").doesNotContain("<b>x</b>");
     }
 
     @Test
-    void sendsSecurityHeaders() {
+    void should_send_security_headers() {
         as(reader).when().get("/admin")
                 .then().statusCode(200)
                 .header("Cache-Control", "no-store")
@@ -144,7 +144,7 @@ class UsersTabIT {
     }
 
     @Test
-    void staticAssetsAreServedWithoutSession() {
+    void should_serve_static_assets_when_there_is_no_session() {
         for (String asset : new String[] {"admin.css", "admin.js", "htmx.min.js"}) {
             given().port(server.port()).redirects().follow(false)
                     .when().get("/admin/static/" + asset)
@@ -155,7 +155,7 @@ class UsersTabIT {
     }
 
     @Test
-    void staticPathTraversalDoesNotServeTheConfiguration() {
+    void should_not_serve_the_configuration_when_a_static_path_traverses() {
         for (String path : new String[] {"/admin/static/../application.yaml", "/admin/static/%2e%2e/application.yaml"}) {
             Response response = as(admin).urlEncodingEnabled(false).when().get(path);
 
@@ -169,7 +169,7 @@ class UsersTabIT {
      * routing error handlers, so the catch-all 500 never sees it.
      */
     @Test
-    void malformedRequestIs400NotA500() throws Exception {
+    void should_return_400_not_500_when_the_request_is_malformed() throws Exception {
         try (Socket socket = new Socket("localhost", server.port())) {
             socket.setSoTimeout(5000);
             OutputStream out = socket.getOutputStream();
@@ -183,14 +183,14 @@ class UsersTabIT {
     }
 
     @Test
-    void unknownAdminRouteIs404WithEmptyBody() {
+    void should_return_404_with_empty_body_when_the_admin_route_is_unknown() {
         as(admin).when().get("/admin/nope")
                 .then().statusCode(404)
                 .body(emptyString());
     }
 
     @Test
-    void usesOneOfEightApplicationColors() {
+    void should_use_one_of_eight_application_colors() {
         String body = as(reader).when().get("/admin").then().statusCode(200).extract().asString();
         long billing = database.idOf("application", "billing");
 

@@ -79,7 +79,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void anonymousPageRequestRedirectsToLogin() {
+    void should_redirect_to_login_when_a_page_request_is_anonymous() {
         given().port(server.port()).redirects().follow(false)
                 .when().get("/admin/applications")
                 .then().statusCode(302)
@@ -88,7 +88,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void anonymousHtmxRequestGets401WithHxRedirectBackToTheCurrentPage() {
+    void should_return_401_with_hx_redirect_to_the_current_page_when_an_htmx_request_is_anonymous() {
         // the request is a dialog fragment; after sign-in the browser must land on the page that asked for it
         given().port(server.port()).redirects().follow(false)
                 .header("HX-Request", "true")
@@ -100,7 +100,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void anonymousHtmxRequestWithoutUsableCurrentUrlReturnsToAdmin() {
+    void should_return_to_admin_when_an_anonymous_htmx_request_has_no_usable_current_url() {
         for (String currentUrl : List.of("", "not a url", "http://localhost:8080/elsewhere",
                 "http://localhost:8080/admin/%2e%2e/x", "http://localhost:8080/admin/../x")) {
             given().port(server.port()).redirects().follow(false)
@@ -118,7 +118,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void anonymousWriteIsRedirectedNotExecuted() {
+    void should_redirect_and_not_execute_when_a_write_is_anonymous() {
         given().port(server.port()).redirects().follow(false)
                 .when().post("/admin/logout")
                 .then().statusCode(302)
@@ -126,7 +126,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void pathTraversalOutOfTheExemptPathsStillRequiresASession() {
+    void should_require_a_session_when_a_path_traverses_out_of_the_exempt_paths() {
         given().port(server.port()).redirects().follow(false).urlEncodingEnabled(false)
                 .when().get("/admin/static/../applications")
                 .then().statusCode(302)
@@ -138,7 +138,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void loginRedirectsToKeycloakWithPkceStateAndNonce() {
+    void should_redirect_to_keycloak_with_pkce_state_and_nonce_when_logging_in() {
         Response response = given().port(server.port()).redirects().follow(false)
                 .queryParam("returnTo", "/admin/applications")
                 .when().get("/admin/login");
@@ -161,7 +161,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void codeExchangeUsesClientSecretBasicAndThePkceVerifier() {
+    void should_use_client_secret_basic_and_the_pkce_verifier_when_exchanging_the_code() {
         LoginStart start = AdminClient.startLogin(server.port(), "/admin/login");
         AdminClient.visitKeycloak(start);
         keycloak.stubNextLogin("carol", "authz-reader");
@@ -185,7 +185,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void callbackWithWrongStateIsRejected() {
+    void should_reject_the_callback_when_the_state_is_wrong() {
         LoginStart start = AdminClient.startLogin(server.port(), "/admin/login");
         AdminClient.visitKeycloak(start);
         keycloak.stubNextLogin("carol", "authz-admin");
@@ -199,7 +199,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void returnToOutsideAdminFallsBackToAdmin() {
+    void should_fall_back_to_admin_when_return_to_is_outside_admin() {
         for (String returnTo : List.of("https://evil.example", "//evil.example", "/admin/../../evil", "/administrator",
                 "/admin/%2e%2e/x", "/admin/%2F%2Fevil.example")) {
             LoginStart start = AdminClient.startLogin(server.port(),
@@ -213,7 +213,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void returnToUnderAdminIsKept() {
+    void should_keep_return_to_when_it_is_under_admin() {
         LoginStart start = AdminClient.startLogin(server.port(), "/admin/login?returnTo=%2Fadmin%2Fapplications");
         AdminClient.visitKeycloak(start);
         keycloak.stubNextLogin("carol", "authz-admin");
@@ -223,7 +223,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void readerCanReadTheUsersTab() {
+    void should_allow_reading_the_users_tab_when_the_user_is_reader() {
         AdminCookies reader = AdminClient.login(server.port(), keycloak, "rita", "authz-reader");
 
         given().port(server.port()).redirects().follow(false)
@@ -235,7 +235,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void logoutWithoutCsrfTokenGets403() {
+    void should_return_403_when_logging_out_without_csrf_token() {
         AdminCookies admin = AdminClient.login(server.port(), keycloak, "ada", "authz-admin");
 
         given().port(server.port()).redirects().follow(false)
@@ -250,7 +250,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void csrfTokenOfAnotherSessionGets403() {
+    void should_return_403_when_the_csrf_token_belongs_to_another_session() {
         AdminCookies ada = AdminClient.login(server.port(), keycloak, "ada", "authz-admin");
         AdminCookies bob = AdminClient.login(server.port(), keycloak, "bob", "authz-admin");
 
@@ -262,7 +262,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void readerCanLogOut() {
+    void should_allow_logout_when_the_user_is_reader() {
         AdminCookies reader = AdminClient.login(server.port(), keycloak, "rita", "authz-reader");
 
         given().port(server.port()).redirects().follow(false)
@@ -273,7 +273,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void userWithoutAdminRolesGets403() {
+    void should_return_403_when_the_user_has_no_admin_role() {
         String session = AdminClient.sessionCookie(server.port(), keycloak, "alice", "some-other-role");
 
         given().port(server.port()).redirects().follow(false)
@@ -290,7 +290,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void userWithoutAdminRolesSeesAForbiddenPageWithSignOut() {
+    void should_show_a_forbidden_page_with_sign_out_when_the_user_has_no_admin_role() {
         String session = AdminClient.sessionCookie(server.port(), keycloak, "alice", "some-other-role");
 
         Response page = given().port(server.port()).redirects().follow(false)
@@ -311,7 +311,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void userWithoutAdminRolesCanLogOut() {
+    void should_allow_logout_when_the_user_has_no_admin_role() {
         String session = AdminClient.sessionCookie(server.port(), keycloak, "alice", "some-other-role");
         String csrf = forbiddenPageCsrf(session);
 
@@ -331,7 +331,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void idTokenWithWrongNonceOrIssuerIsRejected() {
+    void should_reject_the_id_token_when_nonce_or_issuer_is_wrong() {
         assertCallbackRejected(() -> keycloak.stubIdToken(
                 keycloak.idTokenClaims("ada", "authz-admin").claim("nonce", "other-nonce").build()));
         assertCallbackRejected(() -> keycloak.stubIdToken(
@@ -345,7 +345,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void forgedIdTokensAreRejected() {
+    void should_reject_id_tokens_when_they_are_forged() {
         // HS256 with the client secret as MAC key: a key the client knows must never verify an ID token
         assertCallbackRejected(() -> keycloak.stubRawIdToken(sign(
                 new JWSHeader(JWSAlgorithm.HS256), keycloak.idTokenClaims("ada", "authz-admin").build(),
@@ -369,7 +369,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void cancelledSignInShowsAMessageWithASignInLink() {
+    void should_show_a_message_with_a_sign_in_link_when_sign_in_is_cancelled() {
         LoginStart start = AdminClient.startLogin(server.port(), "/admin/login?returnTo=%2Fadmin%2Fapplications");
 
         Response callback = given().port(server.port()).redirects().follow(false)
@@ -392,7 +392,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void slowJwksWithinTheHttpTimeoutStillSignsIn() {
+    void should_sign_in_when_a_slow_jwks_answers_within_the_timeout() {
         try (FakeKeycloak slow = new FakeKeycloak();
              AuthorizationServerConfiguration.RunningServer offline = AuthorizationServerConfiguration.start(config(slow.baseUrl(), null))) {
             slow.delayJwks(Duration.ofMillis(1500));
@@ -404,7 +404,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void badAdminConfigFailsStartupWithoutLeakingTheConnectionPool() {
+    void should_fail_startup_without_leaking_the_pool_when_the_admin_config_is_bad() {
         Set<Thread> before = poolHousekeepers();
         Map<String, String> badKey = new HashMap<>(configValues(keycloak.baseUrl(), null));
         badKey.put("admin.session-key", "not base64!");
@@ -420,7 +420,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void logoutClearsSessionAndRedirectsToKeycloak() {
+    void should_clear_the_session_and_redirect_to_keycloak_when_logging_out() {
         LoginStart start = AdminClient.startLogin(server.port(), "/admin/login");
         AdminClient.visitKeycloak(start);
         String idToken = keycloak.stubNextLogin("ada", "authz-admin");
@@ -449,7 +449,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void apiAndHealthAreNotFilteredByTheAdminSession() {
+    void should_not_require_an_admin_session_when_calling_api_or_health() {
         given().port(server.port()).redirects().follow(false)
                 .when().get("/api/v1/authorizations?application=billing")
                 .then().statusCode(401)
@@ -458,7 +458,7 @@ class AdminAuthIT {
     }
 
     @Test
-    void serverStartsWithoutReachableKeycloak() throws Exception {
+    void should_start_the_server_when_keycloak_is_unreachable() throws Exception {
         int closedPort;
         try (ServerSocket socket = new ServerSocket(0)) {
             closedPort = socket.getLocalPort();

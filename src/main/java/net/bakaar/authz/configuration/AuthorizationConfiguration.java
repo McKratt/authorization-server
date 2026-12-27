@@ -49,7 +49,8 @@ public final class AuthorizationConfiguration implements AutoCloseable {
                 new UserAdminPorts(userAdmin, userAdmin, userAdmin, userAdmin, userAdmin, userAdmin, userAdmin,
                         userAdmin),
                 new ApplicationAdminPorts(applicationAdmin, applicationAdmin, applicationAdmin, applicationAdmin,
-                        applicationAdmin, applicationAdmin, applicationAdmin, applicationAdmin, applicationAdmin)));
+                        applicationAdmin, applicationAdmin, applicationAdmin, applicationAdmin, applicationAdmin,
+                        applicationAdmin)));
         AuthorizationApiAdapterConfiguration.routing(routing, authorization);
     }
 

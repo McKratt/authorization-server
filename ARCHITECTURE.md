@@ -41,7 +41,7 @@ models in that list, or pass plain values to the templates instead.
 ## Port bundles nested in the admin adapter configuration
 
 `AuthorizationAdminAdapterConfiguration.UserAdminPorts` and `ApplicationAdminPorts` are public records nested in the
-configuration, so `configuration` can hand the 17 admin use cases to the admin adapter in two values.
+configuration, so `configuration` can hand the 18 admin use cases to the admin adapter in two values.
 
 ## A domain made mostly of value objects
 
@@ -75,8 +75,26 @@ it with REST Assured. They do not use Helidon's `@ServerTest` / `@SetUpRoute`.
 Why: the project requires REST Assured, and `start` is the code path `main` runs. That path includes the validation
 of the settings before the pool exists, the Flyway migration, and closing the pool on a failed start.
 
-## Not yet done
+## Instance class for the context's configuration
 
-Some write use cases still take loose parameters instead of a self-validating command (`ApplicationDeletion`,
-`RoleDeletion`, `RoleAddition`, `RoleUpdate`, `UserRenaming`). Their values are domain value objects that validate
-themselves. Give them a command when they get more inputs.
+The skill wires a single bounded context with a static `routing(...)` method. `AuthorizationConfiguration` is an
+instance class, created by `AuthorizationServerConfiguration.start`.
+
+Why: it owns the Hikari pool, which must be closed on shutdown and on a failed start, and it parses the settings before
+the pool exists.
+
+## Mapping strategy per boundary
+
+- **Authorization API:** full mapping. `AuthorizationController` builds its JSON explicitly from the domain's
+  `Authorization`, with JSON-P rather than the skill's Jackson, since the API only writes one small object and reads no
+  body.
+- **Admin templates:** no mapping. The jte templates render the immutable read models of the domain (`UserAccess`,
+  `ApplicationDetails`...), because they would otherwise be copied field by field into identical web models. The
+  incoming forms are parsed by the controllers into commands.
+- **Persistence:** rows are mapped by hand to domain types in the persistence adapters.
+
+## Reads take value objects
+
+Every write use case has its own self-validating command. Read use cases with only identifiers (`UserLookup`,
+`RoleDeletionPreview`...) take those value objects directly: they validate themselves, so a query record would add
+nothing. `AuthorizationQuery` is a record because it pairs the token with the application.

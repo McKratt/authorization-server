@@ -28,7 +28,7 @@ class UserPersistenceAdapterIT {
     }
 
     @Test
-    void findAllUsersGroupsRolesByApplication() {
+    void should_group_roles_by_application_when_finding_all_users() {
         List<UserAccess> all = fixture.transactions.inTransaction(fixture.users::findAll);
 
         assertThat(all).extracting(u -> u.username().value()).startsWith("alice", "bob");
@@ -37,7 +37,7 @@ class UserPersistenceAdapterIT {
     }
 
     @Test
-    void findReturnsOneUserOrEmpty() {
+    void should_return_one_user_or_empty_when_finding_by_id() {
         UserId alice = new UserId(fixture.database.idOf("app_user", "alice"));
 
         Optional<UserAccess> found = fixture.transactions.inTransaction(() -> fixture.users.find(alice));
@@ -48,14 +48,14 @@ class UserPersistenceAdapterIT {
     }
 
     @Test
-    void duplicateUsernameIsNameConflict() {
+    void should_throw_name_conflict_when_the_username_is_duplicated() {
         assertThatThrownBy(() -> fixture.transactions.run(
                 () -> fixture.users.insert(UserId.next(), new Username("alice"))))
                 .isInstanceOfSatisfying(NameConflictException.class, e -> assertThat(e.field()).isEqualTo("username"));
     }
 
     @Test
-    void rollbackOnException() {
+    void should_roll_back_when_the_work_throws() {
         UserId id = UserId.next();
 
         assertThatThrownBy(() -> fixture.transactions.run(() -> {
@@ -67,7 +67,7 @@ class UserPersistenceAdapterIT {
     }
 
     @Test
-    void nestedTransactionsJoinTheOuterOne() {
+    void should_join_the_outer_transaction_when_transactions_are_nested() {
         UserId id = UserId.next();
 
         assertThatThrownBy(() -> fixture.transactions.run(() -> {
@@ -79,12 +79,12 @@ class UserPersistenceAdapterIT {
     }
 
     @Test
-    void currentConnectionIsUnavailableOutsideATransaction() {
+    void should_refuse_the_current_connection_when_outside_a_transaction() {
         assertThatThrownBy(fixture.transactions::current).isInstanceOf(IllegalStateException.class);
     }
 
     @Test
-    void renameAndDelete() {
+    void should_rename_and_delete_the_user() {
         UserId id = UserId.next();
         fixture.transactions.run(() -> fixture.users.insert(id, new Username("temp")));
 

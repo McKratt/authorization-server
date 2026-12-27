@@ -22,83 +22,88 @@ class ArchitectureRulesDetectViolationsTest {
     }
 
     @Test
-    void detectsViolationWhenTheDomainUsesHelidon() {
+    void should_detect_a_violation_when_the_domain_uses_helidon() {
         assertViolation(ArchitectureTest.domainAndApplicationAreFrameworkFree);
     }
 
     @Test
-    void detectsViolationWhenTheDomainUsesJson() {
+    void should_detect_a_violation_when_the_domain_uses_json() {
         assertViolation(ArchitectureTest.domainAndApplicationHaveNoOrmOrJson);
     }
 
     @Test
-    void detectsViolationWhenTheDomainUsesTheApplication() {
+    void should_detect_a_violation_when_the_domain_uses_the_application() {
         assertViolation(ArchitectureTest.domainIsSelfContained);
     }
 
     @Test
-    void detectsViolationWhenAServiceUsesAnAdapter() {
+    void should_detect_a_violation_when_a_service_uses_an_adapter() {
         assertViolation(ArchitectureTest.servicesDoNotUseAdapters);
         assertViolation(ArchitectureTest.applicationDoesNotDependOnAdapters);
     }
 
     @Test
-    void detectsViolationWhenCommonUsesTheDomain() {
+    void should_detect_a_violation_when_common_uses_the_domain() {
         assertViolation(ArchitectureTest.commonIsIndependent);
     }
 
     @Test
-    void detectsViolationWhenAnInboundAdapterUsesAnOutboundAdapter() {
+    void should_detect_a_violation_when_an_inbound_adapter_uses_an_outbound_adapter() {
         assertViolation(ArchitectureTest.inboundAdaptersDoNotUseOutboundAdapters);
     }
 
     @Test
-    void detectsViolationWhenAnInboundAdapterUsesAServiceOrAnOutgoingPort() {
+    void should_detect_a_violation_when_an_inbound_adapter_uses_a_service_or_an_outgoing_port() {
         assertViolation(ArchitectureTest.inboundAdaptersUseOnlyIncomingPorts);
     }
 
     @Test
-    void detectsViolationWhenAWebAdapterUsesAnother() {
+    void should_detect_a_violation_when_a_web_adapter_uses_another() {
         assertViolation(ArchitectureTest.webAdaptersAreIndependent);
     }
 
     @Test
-    void detectsViolationWhenACommandIsOutsideIncomingPorts() {
+    void should_detect_a_violation_when_a_command_is_outside_incoming_ports() {
         assertViolation(ArchitectureTest.commandsLiveInIncomingPorts);
     }
 
     @Test
-    void detectsViolationWhenAnOutboundAdapterUsesAnInboundAdapter() {
+    void should_detect_a_violation_when_an_outbound_adapter_uses_an_inbound_adapter() {
         assertViolation(ArchitectureTest.outboundAdaptersDoNotUseInboundAdapters);
     }
 
     @Test
-    void detectsViolationWhenAnAdapterUsesAConfigurationClass() {
+    void should_detect_a_violation_when_an_adapter_uses_a_configuration_class() {
         assertViolation(ArchitectureTest.onlyTheCompositionRootUsesConfiguration);
     }
 
     @Test
-    void detectsViolationWhenAnAdapterIsPublic() {
+    void should_detect_a_violation_when_an_adapter_is_public() {
         assertViolation(ArchitectureTest.adaptersArePackagePrivate);
     }
 
     @Test
-    void detectsViolationWhenARawHttpClientIsUsed() {
+    void should_detect_a_violation_when_a_raw_http_client_is_used() {
         assertViolation(ArchitectureTest.noRawHttpClient);
     }
 
     @Test
-    void detectsViolationWhenAPortIsNotAnInterface() {
+    void should_detect_a_violation_when_a_port_is_not_an_interface() {
         assertViolation(ArchitectureTest.portsAreInterfaces);
     }
 
     @Test
-    void detectsViolationWhenAnInterfaceIsNamedWithAPortSuffixOrIPrefix() {
+    void should_detect_a_violation_when_an_interface_is_named_with_a_port_suffix_or_i_prefix() {
         assertViolation(ArchitectureTest.interfaceNamesFollowJavaConventions);
     }
 
     @Test
-    void detectsViolationWhenAClassHasAnImplSuffix() {
+    void should_detect_a_violation_when_an_incoming_port_offers_two_use_cases() {
+        assertViolation(ArchitectureTest.incomingPortsOfferOneUseCase);
+    }
+
+    @Test
+    void should_detect_a_violation_when_a_class_has_an_impl_suffix() {
         assertViolation(ArchitectureTest.noImplSuffixOnClasses);
     }
 }

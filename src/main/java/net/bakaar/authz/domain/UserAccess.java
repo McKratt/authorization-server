@@ -8,4 +8,10 @@ public record UserAccess(UserId id, Username username, List<ApplicationGrants> a
     public UserAccess {
         applications = List.copyOf(applications);
     }
+
+    public boolean holds(RoleId role) {
+        return applications.stream()
+                .flatMap(application -> application.roles().stream())
+                .anyMatch(held -> held.id().equals(role));
+    }
 }

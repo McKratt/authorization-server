@@ -28,7 +28,7 @@ class CommandsTest {
     private static final UserId USER = UserId.parse("681472354872345603");
 
     @Test
-    void createUserCommandCopiesItsRoles() {
+    void should_copy_the_roles_when_creating_a_create_user_command() {
         Set<RoleId> roles = new HashSet<>(Set.of(ROLE));
         CreateUserCommand command = new CreateUserCommand(new Username("alice"), APPLICATION, roles);
 
@@ -39,13 +39,13 @@ class CommandsTest {
     }
 
     @Test
-    void createUserCommandRequiresUsernameAndApplication() {
+    void should_reject_a_create_user_command_when_username_or_application_is_missing() {
         assertThatNullPointerException().isThrownBy(() -> new CreateUserCommand(null, APPLICATION, Set.of(ROLE)));
         assertThatNullPointerException().isThrownBy(() -> new CreateUserCommand(new Username("alice"), null, Set.of(ROLE)));
     }
 
     @Test
-    void grantRolesCommandCopiesItsRoles() {
+    void should_copy_the_roles_when_creating_a_grant_roles_command() {
         Set<RoleId> roles = new HashSet<>(Set.of(ROLE));
         GrantRolesCommand command = new GrantRolesCommand(USER, APPLICATION, roles);
 
@@ -56,7 +56,7 @@ class CommandsTest {
     }
 
     @Test
-    void revokeRoleCommandCopiesItsConfirmations() {
+    void should_copy_the_confirmations_when_creating_a_revoke_role_command() {
         Set<UserId> confirmed = new HashSet<>(Set.of(USER));
         RevokeRoleCommand command = new RevokeRoleCommand(USER, ROLE, confirmed);
 
@@ -67,7 +67,7 @@ class CommandsTest {
     }
 
     @Test
-    void createApplicationCommandCopiesItsRoles() {
+    void should_copy_the_roles_when_creating_a_create_application_command() {
         List<NewRole> roles = new ArrayList<>(List.of(new NewRole(new RoleName("reader"), Description.EMPTY)));
         CreateApplicationCommand command = new CreateApplicationCommand(new ApplicationName("crm"),
                 new Email("owner@example.com"), Description.EMPTY, roles);
@@ -80,7 +80,7 @@ class CommandsTest {
     }
 
     @Test
-    void userCommandsRequireAtLeastOneRole() {
+    void should_reject_user_commands_when_there_is_no_role() {
         assertThatThrownBy(() -> new CreateUserCommand(new Username("alice"), APPLICATION, Set.of()))
                 .isInstanceOfSatisfying(InvalidInputException.class,
                         e -> assertThat(e.fieldErrors()).containsEntry("roleId", "Select at least one role"));
@@ -89,7 +89,7 @@ class CommandsTest {
     }
 
     @Test
-    void createApplicationCommandRejectsDuplicateRoleNames() {
+    void should_reject_a_create_application_command_when_role_names_are_duplicated() {
         NewRole reader = new NewRole(new RoleName("reader"), Description.EMPTY);
 
         assertThatThrownBy(() -> new CreateApplicationCommand(new ApplicationName("crm"),
@@ -99,8 +99,32 @@ class CommandsTest {
     }
 
     @Test
-    void updateApplicationCommandRequiresAllValues() {
+    void should_reject_an_update_application_command_when_a_value_is_missing() {
         assertThatNullPointerException().isThrownBy(() -> new UpdateApplicationCommand(APPLICATION,
                 new ApplicationName("crm"), new Email("owner@example.com"), null));
+    }
+
+    @Test
+    void should_copy_the_confirmations_when_creating_deletion_commands() {
+        Set<UserId> confirmed = new HashSet<>(Set.of(USER));
+        DeleteApplicationCommand application = new DeleteApplicationCommand(APPLICATION, confirmed);
+        DeleteRoleCommand role = new DeleteRoleCommand(APPLICATION, ROLE, confirmed);
+
+        confirmed.clear();
+
+        assertThat(application.confirmedRemovals()).containsExactly(USER);
+        assertThat(role.confirmedRemovals()).containsExactly(USER);
+    }
+
+    @Test
+    void should_reject_commands_when_a_value_is_missing() {
+        NewRole reader = new NewRole(new RoleName("reader"), Description.EMPTY);
+
+        assertThatNullPointerException().isThrownBy(() -> new RenameUserCommand(USER, null));
+        assertThatNullPointerException().isThrownBy(() -> new DeleteUserCommand(null));
+        assertThatNullPointerException().isThrownBy(() -> new AddRoleCommand(null, reader));
+        assertThatNullPointerException().isThrownBy(() -> new UpdateRoleCommand(APPLICATION, null, reader));
+        assertThatNullPointerException().isThrownBy(() -> new DeleteRoleCommand(APPLICATION, null, Set.of()));
+        assertThatNullPointerException().isThrownBy(() -> new DeleteApplicationCommand(null, Set.of()));
     }
 }

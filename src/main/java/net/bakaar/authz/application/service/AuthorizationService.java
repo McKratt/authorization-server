@@ -21,9 +21,6 @@ public class AuthorizationService implements AuthorizationLookup {
     public Optional<Authorization> getAuthorization(AuthorizationQuery query) {
         Username username = accessTokenVerifier.verify(query.accessToken());
         Set<Role> roles = userRolesFinder.loadRoles(username, query.application());
-        if (roles.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(new Authorization(username, query.application(), roles));
+        return Authorization.of(username, query.application(), roles);
     }
 }

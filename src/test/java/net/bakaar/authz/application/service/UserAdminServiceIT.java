@@ -3,6 +3,8 @@ package net.bakaar.authz.application.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import net.bakaar.authz.application.port.in.DeleteUserCommand;
+import net.bakaar.authz.application.port.in.RenameUserCommand;
 import io.helidon.config.Config;
 import io.helidon.config.ConfigSources;
 import java.sql.Connection;
@@ -62,7 +64,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void createsUserWithRolesOfOneApplication() {
+    void should_create_the_user_when_roles_belong_to_one_application() {
         UserId dave = service.createUser(new CreateUserCommand(
                 new Username("dave"), application("billing"), Set.of(role("billing/viewer"))));
 
@@ -73,7 +75,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void createWithoutRoleIsInvalidAndCreatesNothing() {
+    void should_create_nothing_when_creating_without_role() {
         // the command rejects itself, so the use case is never reached
         assertThatThrownBy(() -> service.createUser(
                 new CreateUserCommand(new Username("dave"), application("billing"), Set.of())))
@@ -83,7 +85,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void rejectsRolesOfAnotherApplication() {
+    void should_reject_when_roles_belong_to_another_application() {
         ApplicationId billing = application("billing");
         RoleId crmAdmin = role("crm/admin");
         UserId alice = user("alice");
@@ -102,7 +104,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void unknownApplicationOrUserIsNotFound() {
+    void should_report_not_found_when_application_or_user_is_unknown() {
         ApplicationId unknownApp = ApplicationId.next();
         UserId unknownUser = UserId.next();
 
@@ -113,9 +115,9 @@ class UserAdminServiceIT {
                 unknownUser, application("billing"), Set.of(role("billing/viewer")))))
                 .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> service.getUser(unknownUser)).isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> service.renameUser(unknownUser, new Username("x")))
+        assertThatThrownBy(() -> service.renameUser(new RenameUserCommand(unknownUser, new Username("x"))))
                 .isInstanceOf(NotFoundException.class);
-        assertThatThrownBy(() -> service.deleteUser(unknownUser)).isInstanceOf(NotFoundException.class);
+        assertThatThrownBy(() -> service.deleteUser(new DeleteUserCommand(unknownUser))).isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> service.revokeRole(new RevokeRoleCommand(unknownUser, role("crm/admin"), Set.of())))
                 .isInstanceOf(NotFoundException.class);
         assertThatThrownBy(() -> service.usersRemovedByRevoking(unknownUser, role("crm/admin")))
@@ -123,7 +125,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void grantIgnoresRolesAlreadyHeld() {
+    void should_ignore_roles_already_held_when_granting() {
         UserId alice = user("alice");
 
         service.grantRoles(new GrantRolesCommand(alice, application("billing"),
@@ -135,7 +137,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void revokeNonLastRoleKeepsUser() {
+    void should_keep_the_user_when_revoking_a_role_that_is_not_the_last() {
         UserId alice = user("alice");
 
         service.revokeRole(new RevokeRoleCommand(alice, role("crm/viewer"), Set.of()));
@@ -144,7 +146,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void revokeUnheldRoleIsNotFound() {
+    void should_report_not_found_when_revoking_a_role_not_held() {
         UserId alice = user("alice");
         RoleId crmAdmin = role("crm/admin");
 
@@ -155,7 +157,7 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void revokeLastRoleRequiresConfirmation() {
+    void should_require_confirmation_when_revoking_the_last_role() {
         UserId bob = user("bob");
         RoleId crmAdmin = role("crm/admin");
 
@@ -172,28 +174,28 @@ class UserAdminServiceIT {
     }
 
     @Test
-    void renameToExistingUsernameIsConflict() {
+    void should_report_a_conflict_when_renaming_to_an_existing_username() {
         UserId bob = user("bob");
 
-        assertThatThrownBy(() -> service.renameUser(bob, new Username("alice")))
+        assertThatThrownBy(() -> service.renameUser(new RenameUserCommand(bob, new Username("alice"))))
                 .isInstanceOfSatisfying(NameConflictException.class, e ->
                         assertThat(e.field()).isEqualTo("username"));
     }
 
     @Test
-    void renamesUser() {
+    void should_rename_the_user() {
         UserId bob = user("bob");
 
-        service.renameUser(bob, new Username("robert"));
+        service.renameUser(new RenameUserCommand(bob, new Username("robert")));
 
         assertThat(service.getUser(bob).username()).isEqualTo(new Username("robert"));
     }
 
     @Test
-    void deleteUserRemovesGrants() {
+    void should_remove_grants_when_deleting_a_user() {
         UserId bob = user("bob");
 
-        service.deleteUser(bob);
+        service.deleteUser(new DeleteUserCommand(bob));
 
         assertThat(exists(bob)).isFalse();
         assertThat(count("SELECT count(*) FROM user_role WHERE user_id = " + bob.value())).isZero();
@@ -201,7 +203,7 @@ class UserAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void concurrentRevokesOfTheSameUserSerialize() throws Exception {
+    void should_serialize_when_revokes_of_the_same_user_are_concurrent() throws Exception {
         UserId alice = user("alice");
         RoleId crmViewer = role("crm/viewer");
         try (Connection revoker = DriverManager.getConnection(
@@ -236,7 +238,7 @@ class UserAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void createUserWaitsForAConcurrentRoleDeletion() throws Exception {
+    void should_wait_for_the_deletion_when_creating_a_user_during_a_role_deletion() throws Exception {
         RoleId crmAdmin = role("crm/admin");
         try (Connection deleter = DriverManager.getConnection(
                 database.jdbcUrl(), database.username(), database.password())) {
@@ -260,7 +262,7 @@ class UserAdminServiceIT {
 
     @Test
     @Timeout(60)
-    void grantWaitsForAConcurrentRoleDeletion() throws Exception {
+    void should_wait_for_the_deletion_when_granting_during_a_role_deletion() throws Exception {
         RoleId crmAdmin = role("crm/admin");
         UserId alice = user("alice");
         try (Connection deleter = DriverManager.getConnection(
