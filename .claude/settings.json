@@ -1,4 +1,9 @@
 {
+  "enabledPlugins": {
+    "mk-claude-plugin@mckratt-plugins": true,
+    "mk-helidon@mckratt-plugins": true,
+    "mk-java@mckratt-plugins": true
+  },
   "extraKnownMarketplaces": {
     "mckratt-plugins": {
       "source": {
@@ -6,8 +11,5 @@
         "repo": "McKratt/mk-claude-plugin"
       }
     }
-  },
-  "enabledPlugins": {
-    "mk-claude-plugin@mckratt-plugins": true
   }
 }
