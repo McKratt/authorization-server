@@ -1,6 +1,5 @@
 {
   "enabledPlugins": {
-    "mk-claude-plugin@mckratt-plugins": true,
     "mk-helidon@mckratt-plugins": true,
     "mk-java@mckratt-plugins": true
   },
