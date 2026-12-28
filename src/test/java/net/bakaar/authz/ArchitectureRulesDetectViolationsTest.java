@@ -103,6 +103,12 @@ class ArchitectureRulesDetectViolationsTest {
     }
 
     @Test
+    void should_detect_a_violation_when_an_incoming_port_inherits_a_second_use_case() {
+        assertThat(ArchitectureTest.incomingPortsOfferOneUseCase.evaluate(VIOLATIONS).getFailureReport().getDetails())
+                .contains("archfixtures.application.port.in.ThingRemoval declares 2 methods");
+    }
+
+    @Test
     void should_detect_a_violation_when_a_class_has_an_impl_suffix() {
         assertViolation(ArchitectureTest.noImplSuffixOnClasses);
     }
