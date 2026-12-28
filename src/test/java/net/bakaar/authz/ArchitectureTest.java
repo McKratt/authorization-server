@@ -148,9 +148,9 @@ class ArchitectureTest {
             .should(new ArchCondition<JavaClass>("declare exactly one method") {
                 @Override
                 public void check(JavaClass port, ConditionEvents events) {
-                    if (port.getMethods().size() != 1) {
+                    if (port.getAllMethods().size() != 1) {
                         events.add(SimpleConditionEvent.violated(port,
-                                port.getName() + " declares " + port.getMethods().size() + " methods"));
+                                port.getName() + " declares " + port.getAllMethods().size() + " methods"));
                     }
                 }
             });
