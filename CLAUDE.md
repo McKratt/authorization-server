@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Commands
 
-Maven, with `io.helidon.applications:helidon-se` (4.5.x) as parent. Helidon 27+ requires Java 27, so stay on 4.x while on Java 25.
+Maven, with `io.helidon.applications:helidon-se` (27.0.x) as parent. Helidon N requires JDK N, so Helidon 27 runs on Java 27; neither is an LTS release. Local Java is pinned by `mise.toml` (`temurin-27`).
 
 ```sh
 mvn verify                                    # compile, unit tests (*Test), jar + target/libs/, then integration tests (*IT)
@@ -19,13 +19,7 @@ mvn package && docker compose up --build      # local stack: PostgreSQL, Keycloa
 
 Templates in `src/main/jte` are precompiled by `jte-maven-plugin` (`generate-sources`) and loaded with `TemplateEngine.createPrecompiled`: the jlinked runtime has no Java compiler, so only `jte-runtime` is a dependency.
 
-Persistence tests start `postgres:18-alpine` through Testcontainers 2.x, so Docker must be running. With Colima (the local setup), Testcontainers needs these three variables, otherwise it cannot find Docker or fails with `Could not connect to Ryuk at null:...`:
-
-```sh
-export DOCKER_HOST=unix://$HOME/.colima/default/docker.sock
-export TESTCONTAINERS_HOST_OVERRIDE=localhost
-export TESTCONTAINERS_DOCKER_SOCKET_OVERRIDE=/var/run/docker.sock
-```
+Persistence tests start `postgres:18-alpine` through Testcontainers 2.x, so Docker must be running. Locally, Docker runs with Kiri: `/var/run/docker.sock` points to `~/.kiri/run/docker.sock`, and Testcontainers needs no environment variable.
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `test:`, `docs:`, `chore:`, `refactor:`, `build:`, `ci:`; optional scope, e.g. `feat(api): ...`).
 
@@ -37,7 +31,7 @@ Test methods are named `should_<behavior>_when_<condition>` (`mk-java:java-testi
 
 `Dockerfile` stages:
 There is no Maven stage: the Dockerfile copies `target/authorization-server.jar` and `target/libs/` from the build context, and `.dockerignore` lets only those two through from `target/`.
-1. jlink: builds a custom JRE from `eclipse-temurin:25-jdk-alpine`. Do not use a prebuilt JRE image. The module list comes from `jdeps` over the jar and `libs/*.jar`, plus `jdk.unsupported`.
+1. jlink: builds a custom JRE from `eclipse-temurin:27-jdk-alpine`. Do not use a prebuilt JRE image. The module list comes from `jdeps` over the jar and `libs/*.jar`, plus `jdk.unsupported`.
 2. AOT training: runs on plain `alpine` with the jlinked JRE. It starts the jar with `-XX:AOTCacheOutput=app.aot -Ddb.migrate=false` and placeholder `jwt.*` and `admin.*` settings (issuer `https://training.invalid`, a zero session key). It calls `/observe/health`, the API without a valid token, `/admin` (which follows the redirect to `/admin/login` and gets 503, since discovery fails), `/admin` with `HX-Request` (401) and `/admin/static/admin.css`. It then sends SIGTERM, and the JVM writes the cache on exit. BusyBox `wget` has no `--max-redirect`. An unknown option fails silently behind `|| true`, so check new training lines in the build log.
 3. Runtime: plain `alpine` with the same JRE, running `-XX:AOTCache=app.aot`.
 
@@ -45,8 +39,8 @@ Base image tags are written directly in each `FROM` line (no `ARG`), so Dependab
 
 ## CI and dependencies
 
-- `.github/workflows/ci.yml`: on pushes to `main` and on PRs, runs `mvn -B verify` (Testcontainers uses the runner's Docker, no Colima overrides), then builds the image with `docker/build-push-action` using `context: .`. A path context is required: the default git context would not contain `target/`. The image is not pushed.
-- `.github/dependabot.yml`: weekly updates for Maven (minor and patch grouped), Docker and GitHub Actions, assigned to `@McKratt`, ignoring Helidon `>= 27` (requires Java 27, non-LTS), with conventional-commit prefixes `build(deps)` / `ci(deps)`. `.github/CODEOWNERS` makes `@McKratt` the required reviewer.
+- `.github/workflows/ci.yml`: on pushes to `main` and on PRs, runs `mvn -B verify` (Testcontainers uses the runner's Docker), then builds the image with `docker/build-push-action` using `context: .`. A path context is required: the default git context would not contain `target/`. The image is not pushed.
+- `.github/dependabot.yml`: weekly updates for Maven (minor and patch grouped), Docker and GitHub Actions, assigned to `@McKratt`, ignoring Helidon `>= 28` and `eclipse-temurin` `>= 28` (Helidon 28 would require Java 28, non-LTS), with conventional-commit prefixes `build(deps)` / `ci(deps)`. `.github/CODEOWNERS` makes `@McKratt` the required reviewer.
 
 Constraints this imposes:
 - The training and runtime stages must use the same JRE, and the jar plus `libs/` must stay at the same paths. Otherwise the JVM silently ignores the cache. Use `-XX:AOTMode=on` to make a mismatch fail instead of being ignored.
@@ -82,8 +76,8 @@ Core domain: **users**, **applications**, **roles**, and the user ↔ applicatio
 
 ## Tech stack (fixed choices)
 
-- **Java 25**: use modern language features (records, sealed types, pattern matching).
-- **Helidon SE** (not Helidon MP): no CDI, no annotations-driven DI or JAX-RS. Routing is wired explicitly in code (`HttpRouting`), and dependencies are passed by constructor from `main`. Helidon 4 SE runs requests on virtual threads, so blocking JDBC calls are fine.
+- **Java 27**: use modern language features (records, sealed types, pattern matching).
+- **Helidon SE** (not Helidon MP): no CDI, no annotations-driven DI or JAX-RS. Routing is wired explicitly in code (`HttpRouting`), and dependencies are passed by constructor from `main`. Helidon 27 SE runs requests on virtual threads, so blocking JDBC calls are fine.
 - **HikariCP** connection pool over **PostgreSQL**, with plain JDBC (no ORM).
 - **jte** for server-side HTML templates.
 - **htmx** for UI interactivity: handlers return HTML fragments rendered by jte, not JSON, for UI requests.
@@ -100,21 +94,25 @@ Flyway migrations live in `src/main/resources/db/migration` (`V<n>__<description
 
 Primary keys are `BIGINT` TSIDs generated by the application with `net.bakaar.authz.common.Ids.next()` (hypersistence-tsid), never by the database: always provide `id` in inserts. Run each instance with a distinct `TSID_NODE` env var to rule out collisions. TSIDs exceed JavaScript's safe integer range, so serialize them as strings in JSON and HTML.
 
-Schema: `app_user(username)`, `application(name)`, `role(application_id, name)`, `user_role(user_id, role_id)`. Roles belong to one application, so the same role name in two applications means two different roles. Authorization flow: validated JWT → username claim → `UserRolesFinder.loadRoles(username, application)` → join of the four tables. An unknown user, an unknown application and a user without grants all return an empty set.
+Schema: `app_user(username)`, `application(name)`, `role(application_id, name)`, `user_role(user_id, role_id)`. Roles belong to one application, so the same role name in two applications means two different roles. Authorization flow: validated JWT → username claim → `AuthorizationStore.loadRoles(username, application)` → join of the four tables. An unknown user, an unknown application and a user without grants all return an empty set.
 
 ## Package structure (hexagonal, `mk-helidon:hexagonal-helidon` skill: first-edition layout of "Get Your Hands Dirty on Clean Architecture")
 
 ```
 net.bakaar.authz
-├── AuthorizationServerApplication   main: Config.create(), start, shutdown hook
+├── AuthorizationServerApplication   main: Config.create(), Services.set, start (no shutdown hook of its own)
 ├── configuration                    composition root (no DI framework)
 │   ├── AuthorizationServerConfiguration   start(Config): server, global error handlers, pool lifecycle
-│   └── AuthorizationConfiguration         outgoing adapters → application services → incoming adapters
+│   ├── AuthorizationConfiguration         outgoing adapters → application services → incoming adapters
+│   └── CloseOnStop                        HttpFeature that closes the pool when the web server stops
 ├── domain                           value objects, read models, domain rules (RemovalConfirmation), exceptions
 ├── application
-│   ├── port/in                      one narrow, single-method interface per use case + command/query records
-│   ├── port/out                     stores, UserRolesFinder, AccessTokenVerifier, TransactionRunner
-│   └── service                      application services: implement port.in, own the transaction boundary
+│   ├── port/in                      one incoming port per business object (UserManagement, ApplicationManagement,
+│   │                                AuthorizationManagement) + command/query records
+│   ├── port/out                     stores (UserStore with grants, ApplicationStore with roles, AuthorizationStore),
+│   │                                AccessTokenVerifier, TransactionRunner
+│   └── service                      UserService, ApplicationService, AuthorizationService: implement port.in, own the
+│                                    transaction boundary
 ├── adapter                          each package: package-private classes + one public *AdapterConfiguration
 │   ├── in/web/api                   JSON authorization API (AuthorizationController)
 │   ├── in/web/admin                 admin UI: jte + htmx controllers, OIDC sign-in, session
@@ -129,9 +127,9 @@ Dependency rules (enforced by `ArchitectureTest`):
 - Incoming adapters call only `port.in` interfaces. Application services implement `port.in` and depend only on `port.out` and `domain`.
 - Outgoing adapters implement `port.out` and map between database rows or tokens and domain models.
 - Adapter classes are package-private; each adapter package exposes only its `Authorization<Kind>AdapterConfiguration`. Exception: the jte template models (`AdminSession`, `RoleInput`, `ApplicationColors`, `FilterTexts`) are public because the generated templates live in another package.
-- Wiring happens only in `configuration`. Config is passed down as `Config` nodes, never read through `Config.global()` or `Services`.
+- Wiring happens only in `configuration`. `main` registers the config once with `Services.set`; config is passed down as `Config` nodes, and reading it through `Config.global()` or `Services.get` stays forbidden.
 - Outgoing HTTP uses Helidon `WebClient` (it does not throw on an error status: check it), never `java.net.http`.
-- Port interfaces are nouns (`AuthorizationLookup`, `UserCreation`, `RoleRevocation`, `UserRolesFinder`, `AccessTokenVerifier`), never with a `Port` / `UseCase` suffix, `I` prefix or `Impl` suffix: the package says what they are.
+- Port interfaces are nouns (`UserManagement`, `UserStore`, `AuthorizationStore`, `AccessTokenVerifier`), never with a `Port` / `UseCase` suffix, `I` prefix or `Impl` suffix: the package says what they are.
 - Deliberate shortcuts are recorded in `ARCHITECTURE.md`.
 
 ## Authorization API and security invariants
@@ -174,7 +172,7 @@ Invariants (keep them):
 - **Headers.** `/admin` and `/oidc` responses carry `Cache-Control: no-store`, and `/admin` responses carry a CSP without inline scripts or styles. The htmx history cache is disabled (`historyCacheSize: 0`, `refreshOnHistoryMiss: true` in `htmx-config`).
 - **At least one grant.** Every user always keeps at least one grant.
   - A change that would orphan users deletes them in the same transaction, but only if the request's `confirmedUserIds` equals the set computed in that transaction. Otherwise nothing changes, and the answer is 409 with a new confirmation dialog.
-  - This relies on PostgreSQL READ COMMITTED plus row locks, always taken in the order application → roles → users, and expressed as port methods (`ApplicationStore.lock*`, `GrantStore.lockUsersHolding`, `UserStore.lock`), never as SQL in the domain:
+  - This relies on PostgreSQL READ COMMITTED plus row locks, always taken in the order application → roles → users, and expressed as port methods (`ApplicationStore.lock*`, `UserStore.lockUsersHolding`, `UserStore.lock`), never as SQL in the domain:
     - Deleters lock what they delete `FOR UPDATE` before computing orphans: `deleteApplication` locks the application, then all its roles, then the users holding them; `deleteRole` locks the role, then its users.
     - Writers lock what they reference `FOR KEY SHARE`: `createUser` and `grantRoles` lock the granted roles (`lockRolesAgainstDeletion`; a count mismatch is the 422 "Roles must belong to the selected application"), and `addRole` locks the application.
     - So a grant in flight either commits first and is counted as an orphan to confirm (409), or waits for the deletion and gets 422 or 404; a user is never left without a grant.
