@@ -98,14 +98,8 @@ class ArchitectureRulesDetectViolationsTest {
     }
 
     @Test
-    void should_detect_a_violation_when_an_incoming_port_offers_two_use_cases() {
-        assertViolation(ArchitectureTest.incomingPortsOfferOneUseCase);
-    }
-
-    @Test
-    void should_detect_a_violation_when_an_incoming_port_inherits_a_second_use_case() {
-        assertThat(ArchitectureTest.incomingPortsOfferOneUseCase.evaluate(VIOLATIONS).getFailureReport().getDetails())
-                .contains("archfixtures.application.port.in.ThingRemoval declares 2 methods");
+    void should_detect_a_violation_when_an_incoming_port_is_named_after_a_use_case() {
+        assertViolation(ArchitectureTest.incomingPortsAreNamedAfterTheirBusinessObject);
     }
 
     @Test

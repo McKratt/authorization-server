@@ -14,11 +14,11 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
-class UserRolesPersistenceAdapterIT {
+class AuthorizationPersistenceAdapterIT {
 
     private static TestDatabase database;
     private static HikariDataSource dataSource;
-    private static UserRolesPersistenceAdapter adapter;
+    private static AuthorizationPersistenceAdapter adapter;
 
     @BeforeAll
     static void setUp() {
@@ -30,7 +30,7 @@ class UserRolesPersistenceAdapterIT {
         dataSource = Database.dataSource(db);
         Database.migrate(dataSource);
         database.insertFixtures();
-        adapter = new UserRolesPersistenceAdapter(dataSource);
+        adapter = new AuthorizationPersistenceAdapter(dataSource);
     }
 
     @AfterAll

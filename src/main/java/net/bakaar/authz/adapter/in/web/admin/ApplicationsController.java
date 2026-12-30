@@ -5,6 +5,7 @@ import static net.bakaar.authz.adapter.in.web.admin.AdminPages.model;
 import net.bakaar.authz.application.port.in.DeleteRoleCommand;
 import net.bakaar.authz.application.port.in.UpdateRoleCommand;
 import net.bakaar.authz.application.port.in.AddRoleCommand;
+import net.bakaar.authz.application.port.in.ApplicationManagement;
 import net.bakaar.authz.application.port.in.DeleteApplicationCommand;
 import io.helidon.common.parameters.Parameters;
 import io.helidon.http.Status;
@@ -20,7 +21,6 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import lombok.RequiredArgsConstructor;
-import net.bakaar.authz.adapter.in.web.admin.AuthorizationAdminAdapterConfiguration.ApplicationAdminPorts;
 import net.bakaar.authz.domain.ApplicationDetails;
 import net.bakaar.authz.domain.ApplicationId;
 import net.bakaar.authz.domain.ApplicationName;
@@ -65,7 +65,7 @@ final class ApplicationsController implements HttpService {
     private static final Map<String, String> ROLE_CONFLICTS = Map.of("roleName", ROLE_NAME_TAKEN);
 
     private final AdminPages pages;
-    private final ApplicationAdminPorts applications;
+    private final ApplicationManagement applications;
 
     @Override
     public void routing(HttpRules rules) {
@@ -86,13 +86,13 @@ final class ApplicationsController implements HttpService {
     private void applicationsTab(ServerRequest request, ServerResponse response) {
         pages.renderTab(request, response, "applications", "applications/tab.jte", Map.of(
                 "session", AdminAuthFilter.session(request),
-                "applications", applications.list().listApplications()));
+                "applications", applications.listApplications()));
     }
 
     /** Role checkboxes the new user and grant dialogs load when an application is chosen. */
     private void roleOptions(ServerRequest request, ServerResponse response) {
         pages.render(request, response, "users/role-options.jte", model(
-                "application", applications.get().getApplication(appId(request)),
+                "application", applications.getApplication(appId(request)),
                 "checked", Set.of()));
     }
 
@@ -129,7 +129,7 @@ final class ApplicationsController implements HttpService {
                 roles.add(new NewRole(parsedName, parsedDescription));
             }
         }
-        if (errors.write(() -> applications.create().createApplication(
+        if (errors.write(() -> applications.createApplication(
                 new CreateApplicationCommand(name, responsible, description, roles)), APPLICATION_CONFLICTS)) {
             pages.changed(response);
             return;
@@ -152,7 +152,7 @@ final class ApplicationsController implements HttpService {
     // ------------------------------------------------------------------ application dialog and update
 
     private void applicationDialog(ServerRequest request, ServerResponse response) {
-        ApplicationDetails application = applications.get().getApplication(appId(request));
+        ApplicationDetails application = applications.getApplication(appId(request));
         renderDialog(request, response, Status.OK_200, application, values(application), null, null, Map.of());
     }
 
@@ -163,12 +163,12 @@ final class ApplicationsController implements HttpService {
         ApplicationName name = parseName(form, errors);
         Email responsible = parseResponsible(form, errors);
         Description description = parseDescription(form, errors);
-        if (errors.write(() -> applications.update().updateApplication(
+        if (errors.write(() -> applications.updateApplication(
                 new UpdateApplicationCommand(id, name, responsible, description)), APPLICATION_CONFLICTS)) {
             pages.changed(response);
             return;
         }
-        renderDialog(request, response, errors.status(), applications.get().getApplication(id), values(form),
+        renderDialog(request, response, errors.status(), applications.getApplication(id), values(form),
                 null, null, errors.asMap());
     }
 
@@ -187,7 +187,7 @@ final class ApplicationsController implements HttpService {
 
     /** A role write succeeded: the refreshed dialog, and the open tab reloads. */
     private void renderRoleChanged(ServerRequest request, ServerResponse response, ApplicationId id) {
-        ApplicationDetails application = applications.get().getApplication(id);
+        ApplicationDetails application = applications.getApplication(id);
         pages.renderChanged(request, response, DIALOG, dialogModel(request, application, values(application),
                 null, null, Map.of()));
     }
@@ -210,20 +210,20 @@ final class ApplicationsController implements HttpService {
     private void deleteApplicationConfirmation(ServerRequest request, ServerResponse response) {
         AdminPages.requireWriter(request);
         ApplicationId id = appId(request);
-        ApplicationDetails application = applications.get().getApplication(id);
+        ApplicationDetails application = applications.getApplication(id);
         renderDeleteApplicationConfirmation(request, response, Status.OK_200, application,
-                applications.previewDeletion().usersRemovedByDeletingApplication(id));
+                applications.usersRemovedByDeletingApplication(id));
     }
 
     private void deleteApplication(ServerRequest request, ServerResponse response) {
         ApplicationId id = appId(request);
         Set<UserId> confirmed = Forms.confirmedUserIds(request);
         try {
-            applications.delete().deleteApplication(new DeleteApplicationCommand(id, confirmed));
+            applications.deleteApplication(new DeleteApplicationCommand(id, confirmed));
             pages.changed(response);
         } catch (UnconfirmedRemovalException e) {
             renderDeleteApplicationConfirmation(request, response, Status.CONFLICT_409,
-                    applications.get().getApplication(id), e.wouldRemove());
+                    applications.getApplication(id), e.wouldRemove());
         }
     }
 
@@ -249,7 +249,7 @@ final class ApplicationsController implements HttpService {
         Parameters form = Forms.parse(request);
         FieldErrors errors = new FieldErrors();
         NewRole role = parseRole(form, errors);
-        if (errors.write(() -> applications.addRole().addRole(new AddRoleCommand(id, role)), ROLE_CONFLICTS)) {
+        if (errors.write(() -> applications.addRole(new AddRoleCommand(id, role)), ROLE_CONFLICTS)) {
             renderRoleChanged(request, response, id);
             return;
         }
@@ -262,7 +262,7 @@ final class ApplicationsController implements HttpService {
         Parameters form = Forms.parse(request);
         FieldErrors errors = new FieldErrors();
         NewRole role = parseRole(form, errors);
-        if (errors.write(() -> applications.updateRole().updateRole(new UpdateRoleCommand(id, roleId, role)), ROLE_CONFLICTS)) {
+        if (errors.write(() -> applications.updateRole(new UpdateRoleCommand(id, roleId, role)), ROLE_CONFLICTS)) {
             renderRoleChanged(request, response, id);
             return;
         }
@@ -272,7 +272,7 @@ final class ApplicationsController implements HttpService {
     /** The dialog with the submitted role row kept and marked; the application fields come from the database. */
     private void renderRoleErrors(ServerRequest request, ServerResponse response, ApplicationId id,
                                   String editedRoleId, Parameters form, FieldErrors errors) {
-        ApplicationDetails application = applications.get().getApplication(id);
+        ApplicationDetails application = applications.getApplication(id);
         RoleInput input = new RoleInput(Forms.text(form, "name"), Forms.text(form, "description"),
                 errors.asMap().containsKey("roleName"), errors.asMap().containsKey("roleDescription"));
         renderDialog(request, response, errors.status(), application, values(application), editedRoleId, input,
@@ -283,7 +283,7 @@ final class ApplicationsController implements HttpService {
         AdminPages.requireWriter(request);
         ApplicationId id = appId(request);
         RoleId roleId = roleId(request);
-        List<UserSummary> removed = applications.previewRoleDeletion().usersRemovedByDeletingRole(id, roleId);
+        List<UserSummary> removed = applications.usersRemovedByDeletingRole(id, roleId);
         renderDeleteRoleConfirmation(request, response, Status.OK_200, id, roleId, removed);
     }
 
@@ -292,7 +292,7 @@ final class ApplicationsController implements HttpService {
         RoleId roleId = roleId(request);
         Set<UserId> confirmed = Forms.confirmedUserIds(request);
         try {
-            applications.deleteRole().deleteRole(new DeleteRoleCommand(id, roleId, confirmed));
+            applications.deleteRole(new DeleteRoleCommand(id, roleId, confirmed));
             renderRoleChanged(request, response, id);
         } catch (UnconfirmedRemovalException e) {
             renderDeleteRoleConfirmation(request, response, Status.CONFLICT_409, id, roleId, e.wouldRemove());
@@ -301,7 +301,7 @@ final class ApplicationsController implements HttpService {
 
     private void renderDeleteRoleConfirmation(ServerRequest request, ServerResponse response, Status status,
                                               ApplicationId id, RoleId roleId, List<UserSummary> removed) {
-        ApplicationDetails application = applications.get().getApplication(id);
+        ApplicationDetails application = applications.getApplication(id);
         String role = application.name().value() + " / " + roleOf(application, roleId).name().value();
         String message = removed.isEmpty()
                 ? "Delete the role " + role + "?"

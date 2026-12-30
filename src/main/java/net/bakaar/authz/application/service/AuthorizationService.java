@@ -6,21 +6,21 @@ import lombok.RequiredArgsConstructor;
 import net.bakaar.authz.domain.Authorization;
 import net.bakaar.authz.domain.Role;
 import net.bakaar.authz.domain.Username;
-import net.bakaar.authz.application.port.in.AuthorizationLookup;
+import net.bakaar.authz.application.port.in.AuthorizationManagement;
 import net.bakaar.authz.application.port.in.AuthorizationQuery;
-import net.bakaar.authz.application.port.out.UserRolesFinder;
+import net.bakaar.authz.application.port.out.AuthorizationStore;
 import net.bakaar.authz.application.port.out.AccessTokenVerifier;
 
 @RequiredArgsConstructor
-public class AuthorizationService implements AuthorizationLookup {
+public class AuthorizationService implements AuthorizationManagement {
 
     private final AccessTokenVerifier accessTokenVerifier;
-    private final UserRolesFinder userRolesFinder;
+    private final AuthorizationStore authorizations;
 
     @Override
     public Optional<Authorization> getAuthorization(AuthorizationQuery query) {
         Username username = accessTokenVerifier.verify(query.accessToken());
-        Set<Role> roles = userRolesFinder.loadRoles(username, query.application());
+        Set<Role> roles = authorizations.loadRoles(username, query.application());
         return Authorization.of(username, query.application(), roles);
     }
 }

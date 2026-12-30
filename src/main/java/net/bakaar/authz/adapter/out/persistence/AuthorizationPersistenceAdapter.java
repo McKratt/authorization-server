@@ -11,10 +11,10 @@ import lombok.RequiredArgsConstructor;
 import net.bakaar.authz.domain.ApplicationName;
 import net.bakaar.authz.domain.Role;
 import net.bakaar.authz.domain.Username;
-import net.bakaar.authz.application.port.out.UserRolesFinder;
+import net.bakaar.authz.application.port.out.AuthorizationStore;
 
 @RequiredArgsConstructor
-class UserRolesPersistenceAdapter implements UserRolesFinder {
+class AuthorizationPersistenceAdapter implements AuthorizationStore {
 
     private static final String SELECT_ROLES = """
             SELECT r.name

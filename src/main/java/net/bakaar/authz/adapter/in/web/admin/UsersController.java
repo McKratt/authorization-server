@@ -2,9 +2,10 @@ package net.bakaar.authz.adapter.in.web.admin;
 
 import static net.bakaar.authz.adapter.in.web.admin.AdminPages.model;
 
+import net.bakaar.authz.application.port.in.ApplicationManagement;
 import net.bakaar.authz.application.port.in.DeleteUserCommand;
+import net.bakaar.authz.application.port.in.UserManagement;
 import net.bakaar.authz.application.port.in.RenameUserCommand;
-import net.bakaar.authz.application.port.in.RoleRevocationPreview;
 import io.helidon.common.parameters.Parameters;
 import io.helidon.http.Status;
 import io.helidon.webserver.http.HttpRules;
@@ -17,8 +18,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
-import net.bakaar.authz.adapter.in.web.admin.AuthorizationAdminAdapterConfiguration.ApplicationAdminPorts;
-import net.bakaar.authz.adapter.in.web.admin.AuthorizationAdminAdapterConfiguration.UserAdminPorts;
 import net.bakaar.authz.domain.ApplicationDetails;
 import net.bakaar.authz.domain.ApplicationGrants;
 import net.bakaar.authz.domain.ApplicationId;
@@ -30,17 +29,8 @@ import net.bakaar.authz.domain.UserAccess;
 import net.bakaar.authz.domain.UserId;
 import net.bakaar.authz.domain.UserSummary;
 import net.bakaar.authz.domain.Username;
-import net.bakaar.authz.application.port.in.UserCreation;
 import net.bakaar.authz.application.port.in.CreateUserCommand;
-import net.bakaar.authz.application.port.in.UserDeletion;
-import net.bakaar.authz.application.port.in.ApplicationLookup;
-import net.bakaar.authz.application.port.in.UserLookup;
-import net.bakaar.authz.application.port.in.RoleGranting;
 import net.bakaar.authz.application.port.in.GrantRolesCommand;
-import net.bakaar.authz.application.port.in.ApplicationListing;
-import net.bakaar.authz.application.port.in.UserListing;
-import net.bakaar.authz.application.port.in.UserRenaming;
-import net.bakaar.authz.application.port.in.RoleRevocation;
 import net.bakaar.authz.application.port.in.RevokeRoleCommand;
 
 /**
@@ -60,29 +50,13 @@ final class UsersController implements HttpService {
     private static final String DIALOG_SLOT = "#dialog-slot";
 
     private final AdminPages pages;
-    private final UserListing listUsers;
-    private final UserLookup getUser;
-    private final UserCreation createUser;
-    private final UserRenaming renameUser;
-    private final UserDeletion deleteUser;
-    private final RoleGranting grantRoles;
-    private final RoleRevocation revokeRole;
-    private final RoleRevocationPreview previewRevocation;
-    private final ApplicationListing listApplications;
-    private final ApplicationLookup getApplication;
+    private final UserManagement users;
+    private final ApplicationManagement applications;
 
-    UsersController(AdminPages pages, UserAdminPorts users, ApplicationAdminPorts applications) {
+    UsersController(AdminPages pages, UserManagement users, ApplicationManagement applications) {
         this.pages = pages;
-        this.listUsers = users.list();
-        this.getUser = users.get();
-        this.createUser = users.create();
-        this.renameUser = users.rename();
-        this.deleteUser = users.delete();
-        this.grantRoles = users.grantRoles();
-        this.revokeRole = users.revokeRole();
-        this.previewRevocation = users.previewRevocation();
-        this.listApplications = applications.list();
-        this.getApplication = applications.get();
+        this.users = users;
+        this.applications = applications;
     }
 
     @Override
@@ -103,7 +77,7 @@ final class UsersController implements HttpService {
     private void usersTab(ServerRequest request, ServerResponse response) {
         pages.renderTab(request, response, "users", "users/tab.jte", Map.of(
                 "session", AdminAuthFilter.session(request),
-                "users", listUsers.listUsers()));
+                "users", users.listUsers()));
     }
 
     // ------------------------------------------------------------------ new user and grant
@@ -121,7 +95,7 @@ final class UsersController implements HttpService {
         ApplicationId application = parseApplication(applicationId, errors);
         Set<RoleId> roles = parseRoles(form, errors);
         try {
-            if (errors.write(() -> createUser.createUser(new CreateUserCommand(name, application, roles)),
+            if (errors.write(() -> users.createUser(new CreateUserCommand(name, application, roles)),
                     Map.of("username", USERNAME_TAKEN))) {
                 pages.changed(response);
                 return;
@@ -136,7 +110,7 @@ final class UsersController implements HttpService {
 
     private void grantDialog(ServerRequest request, ServerResponse response) {
         AdminPages.requireWriter(request);
-        UserAccess user = getUser.getUser(userId(request));
+        UserAccess user = users.getUser(userId(request));
         renderGrantForm(request, response, Status.OK_200, user, "", "", Set.of(), Map.of());
     }
 
@@ -148,7 +122,7 @@ final class UsersController implements HttpService {
         ApplicationId application = parseApplication(applicationId, errors);
         Set<RoleId> roles = parseRoles(form, errors);
         try {
-            if (errors.write(() -> grantRoles.grantRoles(new GrantRolesCommand(userId, application, roles)),
+            if (errors.write(() -> users.grantRoles(new GrantRolesCommand(userId, application, roles)),
                     Map.of())) {
                 pages.changed(response);
                 return;
@@ -157,7 +131,7 @@ final class UsersController implements HttpService {
             // either the user (getUser below answers 404) or the application is gone
             errors.add("applicationId", SELECT_APPLICATION);
         }
-        renderGrantForm(request, response, errors.status(), getUser.getUser(userId), "",
+        renderGrantForm(request, response, errors.status(), users.getUser(userId), "",
                 applicationId, Forms.values(form, "roleId"), errors.asMap());
     }
 
@@ -171,7 +145,7 @@ final class UsersController implements HttpService {
         pages.render(request, response, status, "users/new-dialog.jte", model(
                 "user", user,
                 "username", username,
-                "applications", listApplications.listApplications(),
+                "applications", applications.listApplications(),
                 "selected", selectedApplication(applicationId),
                 "checked", checked,
                 "errors", errors));
@@ -182,7 +156,7 @@ final class UsersController implements HttpService {
             return null;
         }
         try {
-            return getApplication.getApplication(ApplicationId.parse(applicationId));
+            return applications.getApplication(ApplicationId.parse(applicationId));
         } catch (NotFoundException e) {
             return null;
         }
@@ -200,7 +174,7 @@ final class UsersController implements HttpService {
     // ------------------------------------------------------------------ user dialog, rename and delete
 
     private void userDialog(ServerRequest request, ServerResponse response) {
-        UserAccess user = getUser.getUser(userId(request));
+        UserAccess user = users.getUser(userId(request));
         renderUserDialog(request, response, Status.OK_200, user, user.username().value(), Map.of());
     }
 
@@ -209,11 +183,11 @@ final class UsersController implements HttpService {
         Parameters form = Forms.parse(request);
         FieldErrors errors = new FieldErrors();
         Username name = errors.parse("username", ENTER_USERNAME, () -> Forms.username(form));
-        if (errors.write(() -> renameUser.renameUser(new RenameUserCommand(userId, name)), Map.of("username", USERNAME_TAKEN))) {
+        if (errors.write(() -> users.renameUser(new RenameUserCommand(userId, name)), Map.of("username", USERNAME_TAKEN))) {
             pages.changed(response);
             return;
         }
-        renderUserDialog(request, response, errors.status(), getUser.getUser(userId), Forms.text(form, "username"),
+        renderUserDialog(request, response, errors.status(), users.getUser(userId), Forms.text(form, "username"),
                 errors.asMap());
     }
 
@@ -228,7 +202,7 @@ final class UsersController implements HttpService {
 
     private void deleteUserConfirmation(ServerRequest request, ServerResponse response) {
         AdminPages.requireWriter(request);
-        UserAccess user = getUser.getUser(userId(request));
+        UserAccess user = users.getUser(userId(request));
         String name = user.username().value();
         pages.render(request, response, "confirm-dialog.jte", model(
                 "title", "Delete user?",
@@ -240,7 +214,7 @@ final class UsersController implements HttpService {
     }
 
     private void deleteUser(ServerRequest request, ServerResponse response) {
-        deleteUser.deleteUser(new DeleteUserCommand(userId(request)));
+        users.deleteUser(new DeleteUserCommand(userId(request)));
         pages.changed(response);
     }
 
@@ -250,7 +224,7 @@ final class UsersController implements HttpService {
         AdminPages.requireWriter(request);
         UserId userId = userId(request);
         RoleId roleId = roleId(request);
-        List<UserSummary> removed = previewRevocation.usersRemovedByRevoking(userId, roleId);
+        List<UserSummary> removed = users.usersRemovedByRevoking(userId, roleId);
         renderRevokeConfirmation(request, response, Status.OK_200, userId, roleId, removed);
     }
 
@@ -259,7 +233,7 @@ final class UsersController implements HttpService {
         RoleId roleId = roleId(request);
         Set<UserId> confirmed = Forms.confirmedUserIds(request);
         try {
-            revokeRole.revokeRole(new RevokeRoleCommand(userId, roleId, confirmed));
+            users.revokeRole(new RevokeRoleCommand(userId, roleId, confirmed));
             pages.changed(response);
         } catch (UnconfirmedRemovalException e) {
             renderRevokeConfirmation(request, response, Status.CONFLICT_409, userId, roleId, e.wouldRemove());
@@ -272,7 +246,7 @@ final class UsersController implements HttpService {
      */
     private void renderRevokeConfirmation(ServerRequest request, ServerResponse response, Status status,
                                           UserId userId, RoleId roleId, List<UserSummary> removed) {
-        UserAccess user = getUser.getUser(userId);
+        UserAccess user = users.getUser(userId);
         String username = user.username().value();
         String grant = grantName(user, roleId);
         String message = removed.isEmpty()

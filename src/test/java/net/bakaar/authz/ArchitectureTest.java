@@ -6,14 +6,10 @@ import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
-import com.tngtech.archunit.core.domain.JavaClass;
 import com.tngtech.archunit.core.importer.ImportOption;
 import com.tngtech.archunit.junit.AnalyzeClasses;
 import com.tngtech.archunit.junit.ArchTest;
-import com.tngtech.archunit.lang.ArchCondition;
 import com.tngtech.archunit.lang.ArchRule;
-import com.tngtech.archunit.lang.ConditionEvents;
-import com.tngtech.archunit.lang.SimpleConditionEvent;
 
 /**
  * Hexagonal architecture rules (hexagonal-helidon skill). {@link ArchitectureRulesDetectViolationsTest} checks that
@@ -49,7 +45,8 @@ class ArchitectureTest {
             .that().resideInAnyPackage("..domain..", "..application..")
             .should().dependOnClassesThat().resideInAnyPackage(
                     "io.helidon..", "jakarta.inject..", "jakarta.enterprise..", "jakarta.ws.rs..",
-                    "org.springframework..", "java.sql..", "javax.sql..", "gg.jte..", "com.nimbusds..");
+                    "org.springframework..", "java.sql..", "javax.sql..", "gg.jte..", "com.nimbusds..",
+                    "com.zaxxer.hikari..");
 
     @ArchTest
     static final ArchRule domainIsSelfContained = noClasses()
@@ -139,21 +136,13 @@ class ArchitectureTest {
             .and().doNotHaveSimpleName("package-info")
             .should().beInterfaces();
 
-    // One narrow incoming port per use case: a second method is a second use case.
+    // One incoming port per business object, named after it (OrderManagement): a port per use case fails here.
     @ArchTest
-    static final ArchRule incomingPortsOfferOneUseCase = classes()
+    static final ArchRule incomingPortsAreNamedAfterTheirBusinessObject = classes()
             .that().resideInAPackage("..application.port.in..")
             .and().areInterfaces()
-            .and().doNotHaveSimpleName("package-info")
-            .should(new ArchCondition<JavaClass>("declare exactly one method") {
-                @Override
-                public void check(JavaClass port, ConditionEvents events) {
-                    if (port.getAllMethods().size() != 1) {
-                        events.add(SimpleConditionEvent.violated(port,
-                                port.getName() + " declares " + port.getAllMethods().size() + " methods"));
-                    }
-                }
-            });
+            .and().doNotHaveSimpleName("package-info")   // an annotated package-info compiles to an interface
+            .should().haveSimpleNameEndingWith("Management");
 
     // Interface names follow the usual Java conventions (https://www.baeldung.com/java-interface-naming-conventions):
     // a noun or an adjective, no "I" prefix, no "Impl" suffix, and no Port / UseCase suffix.

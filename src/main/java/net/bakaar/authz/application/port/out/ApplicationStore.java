@@ -37,7 +37,7 @@ public interface ApplicationStore {
      * Locks for the at-least-one-grant invariant. Every lock lasts until the transaction ends. Writers that add
      * grants or roles lock what they reference against deletion; deleters lock what they delete for deletion, so
      * the two wait for each other and the deleter computes orphans from committed grants only.
-     * Order: application, then roles, then users (GrantStore, UserStore).
+     * Order: application, then roles, then users (UserStore).
      */
 
     /** Shared lock: the application cannot be deleted meanwhile. Returns whether it exists. */

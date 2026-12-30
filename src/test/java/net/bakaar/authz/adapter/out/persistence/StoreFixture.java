@@ -14,7 +14,6 @@ final class StoreFixture implements AutoCloseable {
     final JdbcTransactionRunner transactions;
     final UserPersistenceAdapter users;
     final ApplicationPersistenceAdapter applications;
-    final GrantPersistenceAdapter grants;
 
     StoreFixture() {
         Config db = Config.just(ConfigSources.create(Map.of(
@@ -27,7 +26,6 @@ final class StoreFixture implements AutoCloseable {
         transactions = new JdbcTransactionRunner(dataSource);
         users = new UserPersistenceAdapter(transactions);
         applications = new ApplicationPersistenceAdapter(transactions);
-        grants = new GrantPersistenceAdapter(transactions);
     }
 
     @Override

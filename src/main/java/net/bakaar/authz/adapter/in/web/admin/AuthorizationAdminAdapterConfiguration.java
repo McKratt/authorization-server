@@ -1,8 +1,5 @@
 package net.bakaar.authz.adapter.in.web.admin;
 
-import net.bakaar.authz.application.port.in.RoleDeletionPreview;
-import net.bakaar.authz.application.port.in.ApplicationDeletionPreview;
-import net.bakaar.authz.application.port.in.RoleRevocationPreview;
 import gg.jte.ContentType;
 import gg.jte.TemplateEngine;
 import io.helidon.config.Config;
@@ -14,21 +11,8 @@ import java.time.Duration;
 import java.util.Base64;
 import java.util.Optional;
 import java.util.logging.Logger;
-import net.bakaar.authz.application.port.in.ApplicationCreation;
-import net.bakaar.authz.application.port.in.ApplicationDeletion;
-import net.bakaar.authz.application.port.in.ApplicationListing;
-import net.bakaar.authz.application.port.in.ApplicationLookup;
-import net.bakaar.authz.application.port.in.ApplicationUpdate;
-import net.bakaar.authz.application.port.in.RoleAddition;
-import net.bakaar.authz.application.port.in.RoleDeletion;
-import net.bakaar.authz.application.port.in.RoleGranting;
-import net.bakaar.authz.application.port.in.RoleRevocation;
-import net.bakaar.authz.application.port.in.RoleUpdate;
-import net.bakaar.authz.application.port.in.UserCreation;
-import net.bakaar.authz.application.port.in.UserDeletion;
-import net.bakaar.authz.application.port.in.UserListing;
-import net.bakaar.authz.application.port.in.UserLookup;
-import net.bakaar.authz.application.port.in.UserRenaming;
+import net.bakaar.authz.application.port.in.ApplicationManagement;
+import net.bakaar.authz.application.port.in.UserManagement;
 import net.bakaar.authz.domain.NotFoundException;
 
 /**
@@ -71,7 +55,8 @@ public final class AuthorizationAdminAdapterConfiguration {
                 admin.get("session-duration").as(Duration.class).orElse(Duration.ofHours(8))));
     }
 
-    public void routing(HttpRouting.Builder routing, UserAdminPorts users, ApplicationAdminPorts applications) {
+    public void routing(HttpRouting.Builder routing, UserManagement users,
+                        ApplicationManagement applications) {
         SessionCookies cookies = new SessionCookies(new SessionCodec(sessionKey), cookieSecure);
         OidcClient oidcClient = new OidcClient(oidc, WebClient.builder()
                 .connectTimeout(Duration.ofSeconds(5))
@@ -107,19 +92,5 @@ public final class AuthorizationAdminAdapterConfiguration {
             throw new IllegalStateException("admin.session-key must decode to 32 bytes");
         }
         return key;
-    }
-
-    /** The user use cases the admin UI calls. */
-    public record UserAdminPorts(UserListing list, UserLookup get, UserCreation create, UserRenaming rename,
-                                 UserDeletion delete, RoleGranting grantRoles, RoleRevocation revokeRole,
-                                 RoleRevocationPreview previewRevocation) {
-    }
-
-    /** The application use cases the admin UI calls. */
-    public record ApplicationAdminPorts(ApplicationListing list, ApplicationLookup get, ApplicationCreation create,
-                                        ApplicationUpdate update, ApplicationDeletion delete, RoleAddition addRole,
-                                        RoleUpdate updateRole, RoleDeletion deleteRole,
-                                        ApplicationDeletionPreview previewDeletion,
-                                        RoleDeletionPreview previewRoleDeletion) {
     }
 }
