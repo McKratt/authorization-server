@@ -30,7 +30,7 @@
         <version.lib.lombok>1.18.48</version.lib.lombok>
         <version.lib.jspecify>1.0.1</version.lib.jspecify>
         <version.lib.archunit>1.5.1</version.lib.archunit>
-        <version.lib.mockito>5.24.0</version.lib.mockito>
+        <version.lib.mockito>5.25.0</version.lib.mockito>
         <version.plugin.enforcer>3.8.0</version.plugin.enforcer>
     </properties>
 
