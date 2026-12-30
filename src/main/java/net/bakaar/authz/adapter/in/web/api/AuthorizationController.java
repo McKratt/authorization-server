@@ -18,7 +18,7 @@ import net.bakaar.authz.domain.ApplicationName;
 import net.bakaar.authz.domain.Authorization;
 import net.bakaar.authz.domain.InvalidAccessTokenException;
 import net.bakaar.authz.domain.Role;
-import net.bakaar.authz.application.port.in.AuthorizationLookup;
+import net.bakaar.authz.application.port.in.AuthorizationManagement;
 import net.bakaar.authz.application.port.in.AuthorizationQuery;
 
 /**
@@ -38,7 +38,7 @@ class AuthorizationController implements HttpService {
     private static final String BEARER_PREFIX = "bearer ";
     private static final String APPLICATION_PARAM = "application";
 
-    private final AuthorizationLookup getAuthorization;
+    private final AuthorizationManagement authorizations;
 
     @Override
     public void routing(HttpRules rules) {
@@ -60,7 +60,7 @@ class AuthorizationController implements HttpService {
         }
 
         try {
-            getAuthorization.getAuthorization(new AuthorizationQuery(accessToken.get(), application.get()))
+            authorizations.getAuthorization(new AuthorizationQuery(accessToken.get(), application.get()))
                     .ifPresentOrElse(
                             authorization -> response.send(toJson(authorization)),
                             () -> error(response, Status.NOT_FOUND_404, "not_found"));

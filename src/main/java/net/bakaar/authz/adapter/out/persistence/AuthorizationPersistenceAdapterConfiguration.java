@@ -3,9 +3,8 @@ package net.bakaar.authz.adapter.out.persistence;
 import com.zaxxer.hikari.HikariDataSource;
 import io.helidon.config.Config;
 import net.bakaar.authz.application.port.out.ApplicationStore;
-import net.bakaar.authz.application.port.out.GrantStore;
+import net.bakaar.authz.application.port.out.AuthorizationStore;
 import net.bakaar.authz.application.port.out.TransactionRunner;
-import net.bakaar.authz.application.port.out.UserRolesFinder;
 import net.bakaar.authz.application.port.out.UserStore;
 
 /**
@@ -18,8 +17,7 @@ public final class AuthorizationPersistenceAdapterConfiguration implements AutoC
     private final JdbcTransactionRunner transactionRunner;
     private final UserPersistenceAdapter userStore;
     private final ApplicationPersistenceAdapter applicationStore;
-    private final GrantPersistenceAdapter grantStore;
-    private final UserRolesPersistenceAdapter userRolesFinder;
+    private final AuthorizationPersistenceAdapter authorizationStore;
 
     /**
      * @param db the {@code db} config node: {@code url}, {@code username}, {@code password}, {@code pool.max-size},
@@ -38,8 +36,7 @@ public final class AuthorizationPersistenceAdapterConfiguration implements AutoC
         transactionRunner = new JdbcTransactionRunner(dataSource);
         userStore = new UserPersistenceAdapter(transactionRunner);
         applicationStore = new ApplicationPersistenceAdapter(transactionRunner);
-        grantStore = new GrantPersistenceAdapter(transactionRunner);
-        userRolesFinder = new UserRolesPersistenceAdapter(dataSource);
+        authorizationStore = new AuthorizationPersistenceAdapter(dataSource);
     }
 
     public TransactionRunner transactionRunner() {
@@ -54,12 +51,8 @@ public final class AuthorizationPersistenceAdapterConfiguration implements AutoC
         return applicationStore;
     }
 
-    public GrantStore grantStore() {
-        return grantStore;
-    }
-
-    public UserRolesFinder userRolesFinder() {
-        return userRolesFinder;
+    public AuthorizationStore authorizationStore() {
+        return authorizationStore;
     }
 
     @Override

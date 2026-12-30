@@ -4,8 +4,6 @@ import net.bakaar.authz.application.port.in.DeleteRoleCommand;
 import net.bakaar.authz.application.port.in.UpdateRoleCommand;
 import net.bakaar.authz.application.port.in.AddRoleCommand;
 import net.bakaar.authz.application.port.in.DeleteApplicationCommand;
-import net.bakaar.authz.application.port.in.RoleDeletionPreview;
-import net.bakaar.authz.application.port.in.ApplicationDeletionPreview;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -18,18 +16,10 @@ import net.bakaar.authz.domain.RemovalConfirmation;
 import net.bakaar.authz.domain.RoleId;
 import net.bakaar.authz.domain.UserId;
 import net.bakaar.authz.domain.UserSummary;
-import net.bakaar.authz.application.port.in.RoleAddition;
-import net.bakaar.authz.application.port.in.ApplicationCreation;
 import net.bakaar.authz.application.port.in.CreateApplicationCommand;
-import net.bakaar.authz.application.port.in.ApplicationDeletion;
-import net.bakaar.authz.application.port.in.RoleDeletion;
-import net.bakaar.authz.application.port.in.ApplicationLookup;
-import net.bakaar.authz.application.port.in.ApplicationListing;
-import net.bakaar.authz.application.port.in.ApplicationUpdate;
 import net.bakaar.authz.application.port.in.UpdateApplicationCommand;
-import net.bakaar.authz.application.port.in.RoleUpdate;
+import net.bakaar.authz.application.port.in.ApplicationManagement;
 import net.bakaar.authz.application.port.out.ApplicationStore;
-import net.bakaar.authz.application.port.out.GrantStore;
 import net.bakaar.authz.application.port.out.TransactionRunner;
 import net.bakaar.authz.application.port.out.UserStore;
 
@@ -43,13 +33,10 @@ import net.bakaar.authz.application.port.out.UserStore;
  * before the orphans are computed.
  */
 @RequiredArgsConstructor
-public class ApplicationAdminService implements ApplicationListing, ApplicationLookup, ApplicationCreation,
-        ApplicationUpdate, ApplicationDeletion, RoleAddition, RoleUpdate, RoleDeletion, ApplicationDeletionPreview,
-        RoleDeletionPreview {
+public class ApplicationService implements ApplicationManagement {
 
     private final TransactionRunner transactions;
     private final ApplicationStore applications;
-    private final GrantStore grants;
     private final UserStore users;
 
     @Override
@@ -145,7 +132,7 @@ public class ApplicationAdminService implements ApplicationListing, ApplicationL
     }
 
     private List<UserSummary> orphansOf(Set<RoleId> removed) {
-        return grants.usersLosingAllRoles(removed, Optional.empty());
+        return users.usersLosingAllRoles(removed, Optional.empty());
     }
 
     /**
@@ -155,7 +142,7 @@ public class ApplicationAdminService implements ApplicationListing, ApplicationL
      * @return the ids of the orphaned users
      */
     private Set<UserId> requireConfirmed(Set<RoleId> removed, Set<UserId> confirmedRemovals) {
-        grants.lockUsersHolding(removed);
+        users.lockUsersHolding(removed);
         return new RemovalConfirmation(orphansOf(removed), confirmedRemovals).requireConfirmed();
     }
 

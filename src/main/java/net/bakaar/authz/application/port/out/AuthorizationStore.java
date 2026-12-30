@@ -8,7 +8,7 @@ import net.bakaar.authz.domain.Username;
 /**
  * Loads the roles a user holds for one application.
  */
-public interface UserRolesFinder {
+public interface AuthorizationStore {
 
     /**
      * @return the user's roles for the application; empty when the user, the application or any grant is unknown

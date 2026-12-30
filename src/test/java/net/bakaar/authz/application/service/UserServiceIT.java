@@ -37,11 +37,11 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.Timeout;
 
-class UserAdminServiceIT {
+class UserServiceIT {
 
     private TestDatabase database;
     private AuthorizationPersistenceAdapterConfiguration persistence;
-    private UserAdminService service;
+    private UserService service;
 
     @BeforeEach
     void setUp() {
@@ -51,8 +51,8 @@ class UserAdminServiceIT {
                 "username", database.username(),
                 "password", database.password()))));
         database.insertFixtures();
-        service = new UserAdminService(persistence.transactionRunner(), persistence.userStore(),
-                persistence.applicationStore(), persistence.grantStore());
+        service = new UserService(persistence.transactionRunner(), persistence.userStore(),
+                persistence.applicationStore());
     }
 
     @AfterEach

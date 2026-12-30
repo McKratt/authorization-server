@@ -47,13 +47,13 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.Test;
 
-class ApplicationAdminServiceIT {
+class ApplicationServiceIT {
 
     private TestDatabase database;
     private AuthorizationPersistenceAdapterConfiguration persistence;
     private TransactionRunner transactions;
     private UserStore users;
-    private ApplicationAdminService service;
+    private ApplicationService service;
 
     @BeforeEach
     void setUp() {
@@ -65,8 +65,7 @@ class ApplicationAdminServiceIT {
         database.insertFixtures();
         transactions = persistence.transactionRunner();
         users = persistence.userStore();
-        service = new ApplicationAdminService(transactions, persistence.applicationStore(), persistence.grantStore(),
-                users);
+        service = new ApplicationService(transactions, persistence.applicationStore(), users);
     }
 
     @AfterEach

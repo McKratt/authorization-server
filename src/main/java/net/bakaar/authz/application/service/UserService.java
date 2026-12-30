@@ -2,7 +2,6 @@ package net.bakaar.authz.application.service;
 
 import net.bakaar.authz.application.port.in.DeleteUserCommand;
 import net.bakaar.authz.application.port.in.RenameUserCommand;
-import net.bakaar.authz.application.port.in.RoleRevocationPreview;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -14,18 +13,11 @@ import net.bakaar.authz.domain.RoleId;
 import net.bakaar.authz.domain.UserAccess;
 import net.bakaar.authz.domain.UserId;
 import net.bakaar.authz.domain.UserSummary;
-import net.bakaar.authz.application.port.in.UserCreation;
 import net.bakaar.authz.application.port.in.CreateUserCommand;
-import net.bakaar.authz.application.port.in.UserDeletion;
-import net.bakaar.authz.application.port.in.UserLookup;
-import net.bakaar.authz.application.port.in.RoleGranting;
 import net.bakaar.authz.application.port.in.GrantRolesCommand;
-import net.bakaar.authz.application.port.in.UserListing;
-import net.bakaar.authz.application.port.in.UserRenaming;
-import net.bakaar.authz.application.port.in.RoleRevocation;
 import net.bakaar.authz.application.port.in.RevokeRoleCommand;
+import net.bakaar.authz.application.port.in.UserManagement;
 import net.bakaar.authz.application.port.out.ApplicationStore;
-import net.bakaar.authz.application.port.out.GrantStore;
 import net.bakaar.authz.application.port.out.TransactionRunner;
 import net.bakaar.authz.application.port.out.UserStore;
 
@@ -39,13 +31,11 @@ import net.bakaar.authz.application.port.out.UserStore;
  * Locks are taken roles first, then the user, like the deletions do.
  */
 @RequiredArgsConstructor
-public class UserAdminService implements UserListing, UserLookup, UserCreation, UserRenaming, UserDeletion, RoleGranting,
-        RoleRevocation, RoleRevocationPreview {
+public class UserService implements UserManagement {
 
     private final TransactionRunner transactions;
     private final UserStore users;
     private final ApplicationStore applications;
-    private final GrantStore grants;
 
     @Override
     public List<UserAccess> listUsers() {
@@ -63,7 +53,7 @@ public class UserAdminService implements UserListing, UserLookup, UserCreation, 
             lockRolesOfApplication(command.application(), command.roles());
             UserId id = UserId.next();
             users.insert(id, command.username());
-            grants.grant(id, command.roles());
+            users.grant(id, command.roles());
             return id;
         });
     }
@@ -94,7 +84,7 @@ public class UserAdminService implements UserListing, UserLookup, UserCreation, 
             if (!users.lock(command.user())) {
                 throw userNotFound(command.user());
             }
-            grants.grant(command.user(), command.roles());
+            users.grant(command.user(), command.roles());
         });
     }
 
@@ -105,7 +95,7 @@ public class UserAdminService implements UserListing, UserLookup, UserCreation, 
             requireHeldRole(command.user(), command.role());
             Set<UserId> removed = new RemovalConfirmation(orphansOf(command.user(), command.role()),
                     command.confirmedRemovals()).requireConfirmed();
-            grants.revoke(command.user(), command.role());
+            users.revoke(command.user(), command.role());
             users.deleteUsersWithoutRoles(removed);
         });
     }
@@ -119,7 +109,7 @@ public class UserAdminService implements UserListing, UserLookup, UserCreation, 
     }
 
     private List<UserSummary> orphansOf(UserId user, RoleId role) {
-        return grants.usersLosingAllRoles(Set.of(role), Optional.of(user));
+        return users.usersLosingAllRoles(Set.of(role), Optional.of(user));
     }
 
     /** Locks the user, then requires that they hold the role. */
@@ -131,7 +121,6 @@ public class UserAdminService implements UserListing, UserLookup, UserCreation, 
             throw new NotFoundException("User " + user.asString() + " does not hold role " + role.asString());
         }
     }
-
 
     /** Requires the application, then locks the roles against deletion; all of them must belong to it. */
     private void lockRolesOfApplication(ApplicationId application, Set<RoleId> roles) {
