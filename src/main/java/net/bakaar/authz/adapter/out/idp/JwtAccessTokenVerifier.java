@@ -7,6 +7,7 @@ import com.nimbusds.jose.proc.BadJOSEException;
 import com.nimbusds.jose.proc.DefaultJOSEObjectTypeVerifier;
 import com.nimbusds.jose.proc.JWSVerificationKeySelector;
 import com.nimbusds.jose.proc.SecurityContext;
+import com.nimbusds.jose.util.DefaultResourceRetriever;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.proc.ConfigurableJWTProcessor;
 import com.nimbusds.jwt.proc.DefaultJWTClaimsVerifier;
@@ -28,6 +29,9 @@ import net.bakaar.authz.application.port.out.AccessTokenVerifier;
  * and a missing, non-string or blank username claim.
  */
 class JwtAccessTokenVerifier implements AccessTokenVerifier {
+
+    /** For the JWKS fetch: Nimbus's 500 ms is too short, and API callers wait while it lasts. */
+    private static final int TIMEOUT_MILLIS = 3_000;
 
     private final ConfigurableJWTProcessor<SecurityContext> processor;
     private final String usernameClaim;
@@ -74,7 +78,8 @@ class JwtAccessTokenVerifier implements AccessTokenVerifier {
 
     private static JWKSource<SecurityContext> remoteJwks(JwtSettings settings) {
         try {
-            return JWKSourceBuilder.<SecurityContext>create(settings.jwksUri().toURL()).build();
+            return JWKSourceBuilder.<SecurityContext>create(settings.jwksUri().toURL(), new DefaultResourceRetriever(
+                    TIMEOUT_MILLIS, TIMEOUT_MILLIS, JWKSourceBuilder.DEFAULT_HTTP_SIZE_LIMIT)).build();
         } catch (MalformedURLException e) {
             throw new IllegalArgumentException("jwt.jwks-uri is not a valid URL", e);
         }

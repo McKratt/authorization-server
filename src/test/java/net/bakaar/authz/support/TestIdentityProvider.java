@@ -14,6 +14,7 @@ import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.gen.RSAKeyGenerator;
 import com.nimbusds.jwt.JWTClaimsSet;
 import com.nimbusds.jwt.SignedJWT;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 
@@ -34,6 +35,12 @@ public final class TestIdentityProvider implements AutoCloseable {
         wireMock = new WireMockServer(options().dynamicPort());
         wireMock.start();
         wireMock.stubFor(get("/jwks").willReturn(okJson(new JWKSet(signingKey.toPublicJWK()).toString())));
+    }
+
+    /** Makes the JWKS endpoint answer only after {@code delay}. */
+    public void delayJwks(Duration delay) {
+        wireMock.stubFor(get("/jwks").willReturn(okJson(new JWKSet(signingKey.toPublicJWK()).toString())
+                .withFixedDelay(Math.toIntExact(delay.toMillis()))));
     }
 
     public String jwksUri() {

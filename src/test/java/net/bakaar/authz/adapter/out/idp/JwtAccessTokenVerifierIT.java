@@ -64,6 +64,19 @@ class JwtAccessTokenVerifierIT {
     }
 
     @Test
+    void should_accept_the_token_when_the_identity_provider_is_slow_to_publish_its_keys() {
+        try (var slow = new TestIdentityProvider()) {
+            slow.delayJwks(Duration.ofSeconds(1));
+            var slowVerifier = new JwtAccessTokenVerifier(new JwtSettings(
+                    ISSUER, URI.create(slow.jwksUri()), Set.of(AUDIENCE), "preferred_username",
+                    Set.of(JWSAlgorithm.RS256), Duration.ofSeconds(30)));
+
+            assertThat(slowVerifier.verify(new AccessToken(slow.tokenFor("alice"))))
+                    .isEqualTo(new Username("alice"));
+        }
+    }
+
+    @Test
     void should_use_the_configured_username_claim_not_the_subject() {
         String token = idp.sign(validClaims("alice").subject("bob").build());
         assertThat(verifier.verify(new AccessToken(token))).isEqualTo(new Username("alice"));
