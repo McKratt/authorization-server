@@ -8,26 +8,21 @@ them.
 
 This file records where the code deliberately departs from the skill, and why.
 
-## JDBC and HikariCP instead of Helidon DbClient
+## Database config keys
 
-The skill's default persistence is Helidon DbClient with a `DbClientTransactionRunner`. This project keeps plain JDBC
-over HikariCP (`JdbcTransactionRunner` binds one connection to the request's virtual thread).
+The skill names the pool settings `db.connection.*` and `db.pool.maximum-pool-size`. This project keeps `db.url` and
+`db.pool.max-size`.
 
-Why: the at-least-one-grant invariant relies on PostgreSQL row locks taken in a fixed order (application → roles →
-users), with `FOR UPDATE` for deleters and `FOR KEY SHARE` for writers. The SQL and its concurrency tests
-(`UserAdminServiceIT`, `ApplicationAdminServiceIT`) are proven on JDBC. Porting them to DbClient would add risk and
-gain nothing. The transaction boundary still goes through the outgoing port `TransactionRunner`, so the application
-services do not depend on the choice.
+Why: renaming them would break the `DB_URL` variable in `compose.yaml` and in the README.
 
-## Application services implement several narrow ports
+## Transactions bound with ThreadLocal
 
-Every use case has its own incoming port (`UserCreation`, `RoleRevocation`, ...). The three application services
-each implement a group of them (`UserAdminService`, `ApplicationAdminService`, `AuthorizationService`), instead of
-one service class per use case.
+The skill binds the transaction's connection with a `ScopedValue`. `JdbcTransactionRunner` binds it with a
+`ThreadLocal` and removes it in `finally`.
 
-Why: the use cases of a group share the same stores and private helpers (lock order, orphan computation, not-found
-errors). Splitting them would duplicate those helpers or move them into a shared class with no meaning of its own. The
-incoming adapters still see only the narrow ports.
+Why: each request runs on its own virtual thread, so the binding cannot leak between requests, and nested
+`inTransaction` calls reuse the bound connection. The transactions were left untouched in this change, so moving to
+`ScopedValue` is not part of it.
 
 ## Public jte template models
 
@@ -37,11 +32,6 @@ is the four types used by the admin templates: `AdminSession`, `RoleInput`, `App
 Why: `jte-maven-plugin` generates the template classes in `gg.jte.generated.precompiled...`, a different package, so
 everything a template references must be public. `ArchitectureTest.TEMPLATE_MODELS` lists them. Keep new template
 models in that list, or pass plain values to the templates instead.
-
-## Port bundles nested in the admin adapter configuration
-
-`AuthorizationAdminAdapterConfiguration.UserAdminPorts` and `ApplicationAdminPorts` are public records nested in the
-configuration, so `configuration` can hand the 18 admin use cases to the admin adapter in two values.
 
 ## A domain made mostly of value objects
 
@@ -80,8 +70,8 @@ of the settings before the pool exists, the Flyway migration, and closing the po
 The skill wires a single bounded context with a static `routing(...)` method. `AuthorizationConfiguration` is an
 instance class, created by `AuthorizationServerConfiguration.start`.
 
-Why: it owns the Hikari pool, which must be closed on shutdown and on a failed start, and it parses the settings before
-the pool exists.
+Why: it owns the Hikari pool. `CloseOnStop` closes the pool when the web server stops, and `start` closes it when the
+server fails to start. It also parses the settings before the pool exists.
 
 ## Mapping strategy per boundary
 
@@ -95,6 +85,6 @@ the pool exists.
 
 ## Reads take value objects
 
-Every write use case has its own self-validating command. Read use cases with only identifiers (`UserLookup`,
-`RoleDeletionPreview`...) take those value objects directly: they validate themselves, so a query record would add
-nothing. `AuthorizationQuery` is a record because it pairs the token with the application.
+Every write use case has its own self-validating command. Read methods of the `*Management` ports with only identifiers
+(`getUser`, `getApplication`, `usersRemovedByRevoking`...) take those value objects directly: they validate themselves,
+so a query record would add nothing. `AuthorizationQuery` is a record because it pairs the token with the application.

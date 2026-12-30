@@ -12,7 +12,7 @@ The HTTP contract is in [`docs/openapi.yaml`](docs/openapi.yaml).
 
 ## Run locally
 
-Requires Java 25, Maven and Docker.
+Requires Java 27, Maven and Docker.
 
 ```sh
 mvn package
