@@ -20,7 +20,7 @@ public final class AuthorizationServerConfiguration {
     }
 
     /**
-     * Starts the web server. A failed start closes the connection pool.
+     * Starts the web server. Stopping it closes the connection pool, and so does a failed start.
      */
     public static RunningServer start(Config config) {
         AuthorizationConfiguration authorization = new AuthorizationConfiguration(config);
@@ -30,7 +30,7 @@ public final class AuthorizationServerConfiguration {
                     .routing(routing -> routing(routing, authorization))
                     .build()
                     .start();
-            return new RunningServer(webServer, authorization);
+            return new RunningServer(webServer);
         } catch (RuntimeException e) {
             authorization.close();
             throw e;
@@ -38,6 +38,7 @@ public final class AuthorizationServerConfiguration {
     }
 
     private static void routing(HttpRouting.Builder routing, AuthorizationConfiguration authorization) {
+        routing.addFeature(new CloseOnStop(authorization));
         authorization.routing(routing);
         // Helidon's own HTTP errors, e.g. 404 for an unknown route: their status, no body
         routing.error(HttpException.class, (request, response, exception) ->
@@ -49,8 +50,7 @@ public final class AuthorizationServerConfiguration {
                 });
     }
 
-    public record RunningServer(WebServer webServer, AuthorizationConfiguration authorization)
-            implements AutoCloseable {
+    public record RunningServer(WebServer webServer) implements AutoCloseable {
 
         public int port() {
             return webServer.port();
@@ -59,7 +59,6 @@ public final class AuthorizationServerConfiguration {
         @Override
         public void close() {
             webServer.stop();
-            authorization.close();
         }
     }
 }
