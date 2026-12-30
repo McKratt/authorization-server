@@ -420,6 +420,22 @@ class AdminAuthIT {
     }
 
     @Test
+    void should_close_the_pool_when_the_server_stops() throws InterruptedException {
+        Set<Thread> before = poolHousekeepers();
+        Set<Thread> opened;
+        try (var offline = AuthorizationServerConfiguration.start(config(keycloak.baseUrl(), null))) {
+            opened = poolHousekeepers();
+            opened.removeAll(before);
+            assertThat(opened).hasSize(1);
+        }
+
+        for (Thread housekeeper : opened) {
+            housekeeper.join(Duration.ofSeconds(5));
+        }
+        assertThat(opened).noneMatch(Thread::isAlive);
+    }
+
+    @Test
     void should_clear_the_session_and_redirect_to_keycloak_when_logging_out() {
         LoginStart start = AdminClient.startLogin(server.port(), "/admin/login");
         AdminClient.visitKeycloak(start);

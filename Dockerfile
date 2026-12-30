@@ -4,12 +4,12 @@
 # the image is assembled from target/authorization-server.jar and target/libs/.
 
 # --- Stage 1: custom JRE with jlink, containing only the modules the app needs ---
-FROM eclipse-temurin:25-jdk-alpine AS jre
+FROM eclipse-temurin:27-jdk-alpine AS jre
 WORKDIR /build
 COPY target/authorization-server.jar .
 COPY target/libs libs
 # jdk.unsupported is used reflectively (sun.misc.Unsafe) and is not detected by jdeps.
-RUN modules="$(jdeps --ignore-missing-deps --print-module-deps --multi-release 25 \
+RUN modules="$(jdeps --ignore-missing-deps --print-module-deps --multi-release 27 \
             --class-path 'libs/*' authorization-server.jar libs/*.jar 2>/dev/null | tail -1),jdk.unsupported" \
     && echo "jlink modules: ${modules}" \
     && jlink --add-modules "${modules}" \
