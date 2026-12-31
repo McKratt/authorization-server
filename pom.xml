@@ -18,7 +18,7 @@
     <properties>
         <mainClass>net.bakaar.authz.AuthorizationServerApplication</mainClass>
 
-        <version.lib.rest-assured>6.3.0</version.lib.rest-assured>
+        <version.lib.rest-assured>7.0.1</version.lib.rest-assured>
         <version.lib.wiremock>3.13.3</version.lib.wiremock>
         <version.lib.assertj>3.27.7</version.lib.assertj>
         <version.lib.postgresql>42.7.15</version.lib.postgresql>
